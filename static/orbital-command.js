@@ -301,48 +301,79 @@
     stars.forEach(function(s){ctx.globalAlpha=.35+.65*Math.abs(Math.sin(t*1.5+s.p));
       ctx.fillStyle="#dff4ff";ctx.beginPath();ctx.arc(s.x*W,s.y*H,s.r,0,6.29);ctx.fill();});
     ctx.globalAlpha=1;
-    // 80 realistic satellites (Aamir, 19 Dec: 50+, smaller, own path
-    // each). Every satellite has its OWN orbital path — unique plane
-    // tilt, radii, phase and speed (outer = slower, Kepler-style) —
-    // but the paths themselves are NEVER drawn: no orbit lines, no
-    // beams, nothing crossing/obscuring the clear Earth.
+    // Real orbit families (researched 19 Dec 2026): LEO/ISS 51.6deg,
+    // sun-synchronous ~98deg retrograde, GPS MEO 55deg in 6 planes,
+    // GEO 0deg over equator. Radii are compressed for the hero frame
+    // (true GEO would be ~6.6 Earth radii away and off-screen), but
+    // inclinations, plane counts and relative speeds follow reality:
+    // LEO fastest, MEO slower, GEO slowest. 72 small photoreal
+    // satellites (gold-foil bus, blue solar wings, dish — as in real
+    // spacecraft photos), each on its OWN faint path. Paths are drawn
+    // only OUTSIDE the Earth disc, very faint, so Earth stays clear:
+    // no black lines, nothing crossing/obscuring the globe.
     satPos=[];
     if(!window.__ewSatDefs){
-      var seed=1907,rnd=function(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;};
+      var seed=20261219,rnd=function(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;};
       window.__ewSatDefs=[];
-      for(var si=0;si<80;si++){
-        var plane=si%10;                      // 10 orbital planes
-        var rx=0.99+rnd()*0.16;               // own path radius (x)
-        var ry=1.00+rnd()*0.34;               // own path radius (y)
-        window.__ewSatDefs.push({
-          a0:(si/80)*6.283+rnd()*0.45,        // own phase, spread out
-          speed:(0.055+0.05/rx)*(plane===5?-0.8:1)*(0.85+rnd()*0.3),
-          tilt:-0.58+plane*0.13+(rnd()-0.5)*0.08, // own plane inclination
-          rx:rx,ry:ry,
-          size:si<6?0.100+rnd()*0.024:0.056+rnd()*0.034, // small; 6 slightly larger
-          variant:si%2+1,
-          roll:(rnd()-0.5)*0.5});
-      }
+      var families=[
+        {name:"LEO",count:18,inc:51.6,planes:6,radius:1.10,speed:0.16,size:0.062,color:"rgba(120,220,255,"},
+        {name:"SSO",count:18,inc:98,planes:6,radius:1.17,speed:0.145,size:0.060,color:"rgba(150,255,210,"},
+        {name:"MEO",count:24,inc:55,planes:6,radius:1.33,speed:0.065,size:0.070,color:"rgba(245,217,139,"},
+        {name:"GEO",count:12,inc:0,planes:1,radius:1.50,speed:0.028,size:0.082,color:"rgba(255,190,120,"}
+      ];
+      families.forEach(function(fam){
+        for(var i=0;i<fam.count;i++){
+          var plane=i%fam.planes;
+          window.__ewSatDefs.push({
+            family:fam.name,inc:fam.inc+(rnd()-0.5)*1.6,
+            raan:(plane/fam.planes)*6.283+(rnd()-0.5)*0.22,
+            radius:fam.radius+(rnd()-0.5)*0.045,
+            a0:(i/fam.count)*6.283+rnd()*0.35,
+            speed:fam.speed*(0.92+rnd()*0.16),
+            size:fam.size*(0.85+rnd()*0.4),
+            variant:(i%2)+1,roll:(rnd()-0.5)*0.45,color:fam.color});
+        }
+      });
     }
-    var sats=window.__ewSatDefs.map(function(sd){
-      var a=sd.a0+t*sd.speed;
-      var ex=Math.cos(a)*R*sd.rx,ey=Math.sin(a)*R*sd.ry;
-      var cosT=Math.cos(sd.tilt),sinT=Math.sin(sd.tilt);
-      var x=cx+ex*cosT-ey*sinT,y=cy+ex*sinT+ey*cosT;
-      var depth=(Math.sin(a)+1)/2;
-      return {x:x,y:y,s:W*sd.size*(0.82+0.30*depth),depth:depth,
-        dist:Math.hypot(x-cx,y-cy),variant:sd.variant,
-        ang:sd.roll+Math.sin(a)*0.10};
-    });
     var ER=R*0.93;
-    // Behind-Earth satellites first (hidden by the globe = realistic),
-    // then the clear Earth, then front/outside satellites on top.
-    sats.filter(function(q){return q.depth<0.35&&q.dist<ER;}).forEach(function(q){
+    function orbitPoint(sd,u){
+      // Circular orbit: anomaly u, inclination i, node RAAN.
+      var ci=Math.cos(sd.inc*Math.PI/180),si=Math.sin(sd.inc*Math.PI/180);
+      var xp=Math.cos(u)*R*sd.radius,yp=Math.sin(u)*ci*R*sd.radius;
+      var z=Math.sin(u)*si; // depth: >0 front, <0 behind Earth
+      var cr=Math.cos(sd.raan),sr=Math.sin(sd.raan);
+      return {x:cx+xp*cr-yp*sr,y:cy+(xp*sr+yp*cr)*0.92,z:z};
+    }
+    // Faint own-path for every satellite, outside Earth disc only.
+    ctx.save();ctx.lineWidth=1;
+    window.__ewSatDefs.forEach(function(sd){
+      ctx.strokeStyle=sd.color+"0.055)";ctx.beginPath();var pen=false;
+      for(var k=0;k<=72;k++){
+        var pt=orbitPoint(sd,k/72*6.283);
+        if(Math.hypot(pt.x-cx,pt.y-cy)>ER*1.015){
+          if(!pen){ctx.moveTo(pt.x,pt.y);pen=true;}else ctx.lineTo(pt.x,pt.y);
+        }else pen=false;
+      }
+      ctx.stroke();});
+    ctx.restore();
+    var sats=window.__ewSatDefs.map(function(sd){
+      var pt=orbitPoint(sd,sd.a0+t*sd.speed);
+      var depth=(pt.z+1)/2;
+      return {x:pt.x,y:pt.y,z:pt.z,depth:depth,family:sd.family,
+        s:W*sd.size*(0.82+0.32*depth),
+        dist:Math.hypot(pt.x-cx,pt.y-cy),variant:sd.variant,
+        ang:sd.roll+Math.sin(sd.a0+t*sd.speed)*0.08};
+    });
+    sats.sort(function(a,b){return a.z-b.z;});
+    // Behind-Earth satellites first (hidden by globe = realistic),
+    // then clear Earth, then front/outside satellites.
+    sats.filter(function(q){return q.z<-0.15&&q.dist<ER;}).forEach(function(q){
       ctx.save();ctx.globalAlpha=0.85;satellite(q.x,q.y,q.s,q.ang,t,q.variant);ctx.restore();});
     if(!glVerified)drawEarthFallback(cx,cy,ER,t);drawEarthGL(cx,cy,ER,t);if(glDead)drawEarthFallback(cx,cy,ER,t);
-    sats.filter(function(q){return !(q.depth<0.35&&q.dist<ER);}).forEach(function(q){
-      ctx.save();ctx.globalAlpha=0.72+0.28*q.depth;
+    sats.filter(function(q){return q.dist>=ER*0.94;}).forEach(function(q){
+      ctx.save();ctx.globalAlpha=0.74+0.26*q.depth;
       satellite(q.x,q.y,q.s,q.ang,t,q.variant);ctx.restore();});
+    window.__ewSatFamilies={LEO:18,SSO:18,MEO:24,GEO:12};
     window.__ewSatCount=sats.length;
     // Clear Earth: no orbit/beam lines crossing the globe.
     // ---- 3D VFX: threat attacks hit Earth, shield blocks them ----
