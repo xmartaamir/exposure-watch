@@ -5,19 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Exposure Watch — See your risk before attackers do</title>
   <meta name="description" content="Exposure Watch — continuous domain security monitoring with plain-language alerts. See your risk before attackers do.">
-  <link rel="stylesheet" href="static/style.css?v=premiumv11">
+  <link rel="stylesheet" href="static/style.css?v=workable1">
 </head>
 <body class="page landing">
   
   <div class="wrap">
     <header class="topbar">
       <a class="brand" href="./">EXPOSURE&nbsp;WATCH</a>
-      <nav>
-        
-          <a href="#live-report">Log in</a>
-          <a class="nav-cta" href="#live-report">Get started</a>
-        
-      </nav>
+<nav id="ew-nav-auth"></nav>
     </header>
 
     <section class="hero hero-landing">
@@ -54,7 +49,7 @@
   <p class="sub">Continuous domain security monitoring with plain-language alerts.
      We watch your email impersonation risk, SSL certificate and SPF record —
      and tell you exactly what to fix, in words anyone can understand.</p>
-  <p class="sample-note">Sample report for yourcompany.com — your real report appears after signup.</p>
+  <p class="sample-note">Sample report below — or run a real free scan on your own domain right now.</p>
 
   <div class="cards" id="live-report">
     <div class="glass status-card risk">
@@ -104,17 +99,32 @@
 
   <div class="cta-row">
     
-      <a class="btn primary" href="#live-report">START WATCHING MY DOMAIN</a>
-      <a class="btn ghost" href="#live-report">LOG IN</a>
+      <a class="btn primary" href="#" data-auth="signup">START WATCHING MY DOMAIN</a>
+      <a class="btn ghost" href="#" data-auth="login">LOG IN</a>
     
   </div>
 
+  <form id="ew-quick-form" class="glass ew-panel">
+    <h2>Free instant scan</h2>
+    <p class="ew-muted">Real live checks — DMARC, SPF and SSL for any domain. No account needed.</p>
+    <div class="ew-row"><input id="ew-quick-input" type="text" placeholder="yourcompany.com" autocomplete="off" aria-label="Domain to scan">
+    <button class="btn primary" type="submit">SCAN MY DOMAIN</button></div>
+  </form>
+  <section id="ew-result" class="glass ew-panel" hidden aria-live="polite"></section>
+  <section id="ew-dashboard" class="glass ew-panel" hidden>
+    <h2>Your dashboard</h2><p class="ew-muted">Signed in as <b id="ew-dash-user"></b> · Free plan: 1 domain, manual scans.
+    Account is stored only in this browser on this device.</p>
+    <form id="ew-add-form" class="ew-row"><input id="ew-domain-input" type="text" placeholder="yourcompany.com" autocomplete="off" aria-label="Your domain">
+    <button class="btn primary" type="submit">ADD + SCAN</button></form>
+    <div id="ew-domains"></div>
+    <h3>Scan history</h3><ul id="ew-history" class="ew-history"></ul>
+  </section>
   <div class="plan-strip" aria-label="Pricing tiers">
-    <div class="glass plan-card"><span class="pill ok">FREE</span><h3>1 feature</h3><p><b>Manual checks</b> + plain-language report.<br>Limit: 1 domain.</p></div>
-    <div class="glass plan-card"><span class="pill warn">BASIC &#128274;</span><h3>2 features</h3><p>Manual checks + <b>daily automatic scans</b>.<br>Limit: 3 domains.</p></div>
-    <div class="glass plan-card"><span class="pill warn">STANDARD &#128274;</span><h3>3 features</h3><p>Manual + daily scans + <b>instant alerts</b>.<br>Limit: 10 domains.</p></div>
-    <div class="glass plan-card"><span class="pill warn">PREMIUM &#128274;</span><h3>3 features</h3><p>Manual + daily scans + instant alerts, higher limit.<br>Limit: 25 domains.</p></div>
-    <div class="glass plan-card pro-plan"><span class="pill warn">ENTERPRISE &#128274;</span><h3>All features</h3><p>Manual, daily scans, alerts, <b>scan history + PDF reports</b>.<br>Limit: 100 domains.</p></div>
+    <div class="glass plan-card ew-plan" data-plan="FREE" role="button" tabindex="0" title="Select FREE plan""><span class="pill ok">FREE</span><h3>1 feature</h3><p><b>Manual checks</b> + plain-language report.<br>Limit: 1 domain.</p></div>
+    <div class="glass plan-card ew-plan" data-plan="BASIC" role="button" tabindex="0" title="Select BASIC plan"><span class="pill warn">BASIC &#128274;</span><h3>2 features</h3><p>Manual checks + <b>daily automatic scans</b>.<br>Limit: 3 domains.</p></div>
+    <div class="glass plan-card ew-plan" data-plan="STANDARD" role="button" tabindex="0" title="Select STANDARD plan"><span class="pill warn">STANDARD &#128274;</span><h3>3 features</h3><p>Manual + daily scans + <b>instant alerts</b>.<br>Limit: 10 domains.</p></div>
+    <div class="glass plan-card ew-plan" data-plan="PREMIUM" role="button" tabindex="0" title="Select PREMIUM plan"><span class="pill warn">PREMIUM &#128274;</span><h3>3 features</h3><p>Manual + daily scans + instant alerts, higher limit.<br>Limit: 25 domains.</p></div>
+    <div class="glass plan-card pro-plan ew-plan" data-plan="ENTERPRISE" role="button" tabindex="0" title="Select ENTERPRISE plan"><span class="pill warn">ENTERPRISE &#128274;</span><h3>All features</h3><p>Manual, daily scans, alerts, <b>scan history + PDF reports</b>.<br>Limit: 100 domains.</p></div>
   </div>
   
 
@@ -145,10 +155,10 @@
   </ul>
   <div class="pro-actions">
     
-    <a class="btn ghost small" href="/domains/{{ pro_domain_id }}/history">&#128274; HISTORY</a>
-    <a class="btn ghost small" href="/domains/{{ pro_domain_id }}/report.pdf">&#128274; PDF REPORT</a>
+    <a class="btn ghost small" href="#" data-locked="Scan history">&#128274; HISTORY</a>
+    <a class="btn ghost small" href="#" data-locked="PDF reports">&#128274; PDF REPORT</a>
     
-    <a class="btn ghost small" href="/alerts">&#128274; ALERTS</a>
+    <a class="btn ghost small" href="#" data-locked="Instant alerts">&#128274; ALERTS</a>
   </div>
   <p class="pro-note">Paid tiers unlock after payment: Basic 2 features, Standard/Premium 3 features, Enterprise all features. Free stays 1 feature / 1 domain. No payment is taken on
      this page — contact us to activate Pro for your account.</p>
@@ -163,5 +173,19 @@
   </div>
 
   <script>window.__ewSample={"mode": "sample", "label": "SAMPLE LIVE", "score": 32, "score_label": "LOW RISK", "trend": [58, 52, 47, 41, 36, 32], "shield_integrity": 84.0, "domains": 1, "checks_run": 3, "critical": 1, "passed": 1, "checks": [{"key": "dmarc", "label": "Email impersonation", "status": "at_risk", "risk": 70}, {"key": "ssl", "label": "SSL certificate", "status": "expires_soon", "risk": 26}, {"key": "spf", "label": "SPF record", "status": "passed", "risk": 0}], "feed": [{"message": "Sample: email impersonation at risk"}, {"message": "Sample: SSL certificate expiring"}, {"message": "Sample: SPF record passed"}]};(function(){var f=window.fetch;window.fetch=function(u,o){if(String(u).includes("/api/live-metrics"))return Promise.resolve({json:function(){return Promise.resolve(window.__ewSample)}});return f(u,o)}})();</script><script src="static/orbital-command.js?v=premiumv11"></script>
+  <div id="ew-auth" class="ew-modal" hidden role="dialog" aria-modal="true" aria-labelledby="ew-auth-title">
+    <form id="ew-auth-form" class="glass ew-auth-card">
+      <button type="button" id="ew-auth-close" class="ew-close" aria-label="Close">×</button>
+      <h2 id="ew-auth-title">Log in</h2>
+      <label>Email<input id="ew-email" type="email" required autocomplete="email" placeholder="you@company.com"></label>
+      <label>Password<input id="ew-password" type="password" required minlength="8" autocomplete="current-password" placeholder="Minimum 8 characters"></label>
+      <p id="ew-auth-error" class="ew-error" role="alert"></p>
+      <button id="ew-auth-submit" class="btn primary" type="submit">LOG IN</button>
+      <a href="#" id="ew-auth-switch"></a>
+      <p class="ew-muted ew-small">This live demo stores your account only in this browser — no password is sent anywhere.</p>
+    </form>
+  </div>
+  <div id="ew-toast" class="ew-toast" hidden role="status"></div>
+<script src="static/app.js?v=workable1"></script>
 </body>
 </html>
