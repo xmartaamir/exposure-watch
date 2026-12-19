@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Exposure Watch — See your risk before attackers do</title>
   <meta name="description" content="Exposure Watch — continuous domain security monitoring with plain-language alerts. See your risk before attackers do.">
-  <link rel="stylesheet" href="static/style.css?v=workable1">
+  <link rel="stylesheet" href="static/style.css?v=workable2">
 </head>
 <body class="page landing">
   
@@ -117,7 +117,7 @@
     <form id="ew-add-form" class="ew-row"><input id="ew-domain-input" type="text" placeholder="yourcompany.com" autocomplete="off" aria-label="Your domain">
     <button class="btn primary" type="submit">ADD + SCAN</button></form>
     <div id="ew-domains"></div>
-    <h3>Scan history</h3><ul id="ew-history" class="ew-history"></ul>
+    <h3>Scan history (this device)</h3><ul id="ew-history" class="ew-history"></ul>
   </section>
   <div class="plan-strip" aria-label="Pricing tiers">
     <div class="glass plan-card ew-plan" data-plan="FREE" role="button" tabindex="0" title="Select FREE plan""><span class="pill ok">FREE</span><h3>1 feature</h3><p><b>Manual checks</b> + plain-language report.<br>Limit: 1 domain.</p></div>
@@ -161,7 +161,7 @@
     <a class="btn ghost small" href="#" data-locked="Instant alerts">&#128274; ALERTS</a>
   </div>
   <p class="pro-note">Paid tiers unlock after payment: Basic 2 features, Standard/Premium 3 features, Enterprise all features. Free stays 1 feature / 1 domain. No payment is taken on
-     this page — contact us to activate Pro for your account.</p>
+     this page — message me on <a href="https://www.linkedin.com/in/itzz-aamirkhan" target="_blank" rel="noopener">LinkedIn</a> to activate Pro for your account.</p>
 </section>
 
 
@@ -172,7 +172,7 @@
     </footer>
   </div>
 
-  <script>window.__ewSample={"mode": "sample", "label": "SAMPLE LIVE", "score": 32, "score_label": "LOW RISK", "trend": [58, 52, 47, 41, 36, 32], "shield_integrity": 84.0, "domains": 1, "checks_run": 3, "critical": 1, "passed": 1, "checks": [{"key": "dmarc", "label": "Email impersonation", "status": "at_risk", "risk": 70}, {"key": "ssl", "label": "SSL certificate", "status": "expires_soon", "risk": 26}, {"key": "spf", "label": "SPF record", "status": "passed", "risk": 0}], "feed": [{"message": "Sample: email impersonation at risk"}, {"message": "Sample: SSL certificate expiring"}, {"message": "Sample: SPF record passed"}]};(function(){var f=window.fetch;window.fetch=function(u,o){if(String(u).includes("/api/live-metrics"))return Promise.resolve({json:function(){return Promise.resolve(window.__ewSample)}});return f(u,o)}})();</script><script src="static/orbital-command.js?v=premiumv11"></script>
+  <script>window.__ewSample={"mode": "sample", "label": "SAMPLE LIVE", "score": 32, "score_label": "LOW RISK", "trend": [58, 52, 47, 41, 36, 32], "shield_integrity": 84.0, "domains": 1, "checks_run": 3, "critical": 1, "passed": 1, "checks": [{"key": "dmarc", "label": "Email impersonation", "status": "at_risk", "risk": 70}, {"key": "ssl", "label": "SSL certificate", "status": "expires_soon", "risk": 26}, {"key": "spf", "label": "SPF record", "status": "passed", "risk": 0}], "feed": [{"message": "Sample: email impersonation at risk"}, {"message": "Sample: SSL certificate expiring"}, {"message": "Sample: SPF record passed"}]};(function(){var f=window.fetch;window.fetch=function(u,o){if(String(u).includes("/api/live-metrics"))return Promise.resolve({json:function(){return Promise.resolve(window.__ewSample)}});return f(u,o)}})();</script><script src="static/orbital-command.js?v=clearearth1"></script>
   <div id="ew-auth" class="ew-modal" hidden role="dialog" aria-modal="true" aria-labelledby="ew-auth-title">
     <form id="ew-auth-form" class="glass ew-auth-card">
       <button type="button" id="ew-auth-close" class="ew-close" aria-label="Close">×</button>
@@ -182,10 +182,11 @@
       <p id="ew-auth-error" class="ew-error" role="alert"></p>
       <button id="ew-auth-submit" class="btn primary" type="submit">LOG IN</button>
       <a href="#" id="ew-auth-switch"></a>
+      <a href="#" id="ew-auth-reset" hidden>Forgot password? Reset account on this device</a>
       <p class="ew-muted ew-small">This live demo stores your account only in this browser — no password is sent anywhere.</p>
     </form>
   </div>
   <div id="ew-toast" class="ew-toast" hidden role="status"></div>
-<script src="static/app.js?v=workable1"></script>
+<script src="static/app.js?v=qa19dec"></script>
 </body>
 </html>
