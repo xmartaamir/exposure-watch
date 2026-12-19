@@ -793,3 +793,20 @@ body.landing::before,body.landing::after{display:none}
 .tp-num b{font-size:3.1cqw}.tp-secure2{font-size:2.1cqw}
 .tp-ring{width:9cqw;height:9cqw}.tp-ring b{font-size:2.6cqw}
 @media (max-width:640px){.thumb-panel{width:14.5%!important;top:24.5%}}
+
+/* workable app panels (visual unchanged above) */
+.ew-panel{margin:22px auto;padding:22px;border-radius:18px;max-width:860px;text-align:left}
+.ew-panel h2{margin:0 0 8px}.ew-muted{opacity:.75}.ew-small{font-size:.82em}
+.ew-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.ew-row input,.ew-auth-card input{flex:1;min-width:200px;padding:13px 15px;border-radius:12px;border:1px solid rgba(150,220,255,.45);background:rgba(3,10,20,.85);color:#fff;font-size:16px}
+.ew-domain{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid rgba(150,220,255,.15)}
+.ew-domain span{opacity:.75;flex:1;min-width:180px}.ew-history{line-height:1.9;padding-left:18px}
+.ew-check{padding:11px 14px;border-radius:12px;background:rgba(255,255,255,.05)}
+.ew-check.ok{color:#4ade80}.ew-check.risk{color:#ff8b96}.ew-check.warn{color:#f0b45a}.ew-check.unknown{color:#cfe8f5}
+.ew-modal{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:99;display:flex;align-items:center;justify-content:center;padding:16px}
+.ew-modal[hidden]{display:none}.ew-auth-card{position:relative;width:min(420px,100%);padding:28px;border-radius:20px;display:flex;flex-direction:column;gap:14px}
+.ew-auth-card label{display:flex;flex-direction:column;gap:6px}.ew-auth-card input{width:100%;box-sizing:border-box}
+.ew-close{position:absolute;top:8px;right:14px;background:none;border:0;color:#fff;font-size:28px;cursor:pointer}
+.ew-error{color:#ff8b96;min-height:1em;margin:0}.ew-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:100;max-width:min(560px,92vw);padding:14px 18px;border-radius:14px;background:#0a1c30;border:1px solid rgba(232,200,119,.7);color:#fff;box-shadow:0 18px 50px rgba(0,0,0,.7)}
+.ew-plan{cursor:pointer}.ew-user{opacity:.85;margin-right:8px}
+@media(max-width:640px){.ew-row{flex-direction:column}.ew-row .btn{width:100%}}
