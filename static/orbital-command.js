@@ -37,20 +37,20 @@
   var satBase=(document.currentScript&&document.currentScript.src)||window.location.href;
   satImg1.src=new URL("satellite-1.png",satBase).href;
   satImg2.src=new URL("satellite-2.png",satBase).href;
+  var satSprite={};
   function satellite(x,y,s,ang,t,variant){
     // EXACT satellites from approved second thumbnail (photoreal
     // gold-foil bus, blue solar wings, white dish), sprite assets.
     var img=variant===2?satImg2:satImg1;
     if(!img.complete||!img.naturalWidth)return;
-    var w=s,h=w*img.naturalHeight/img.naturalWidth;
+    if(!satSprite[variant]){var c=document.createElement("canvas");
+      c.width=128;c.height=Math.round(128*img.naturalHeight/img.naturalWidth);
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);satSprite[variant]=c;}
+    img=satSprite[variant];
+    var w=s,h=w*img.height/img.width;
     ctx.save();ctx.translate(x,y);ctx.rotate(ang||0);
     ctx.shadowColor="rgba(0,0,0,0)";ctx.shadowBlur=0;ctx.shadowOffsetY=0;
     ctx.drawImage(img,-w/2,-h/2,w,h);
-    ctx.shadowBlur=0;ctx.shadowOffsetY=0;
-    ctx.globalCompositeOperation="lighter";
-    var bg=ctx.createRadialGradient(0,0,0,0,0,w*.55);
-    bg.addColorStop(0,"rgba(255,205,110,.06)");bg.addColorStop(1,"rgba(255,205,110,0)");
-    ctx.fillStyle=bg;ctx.beginPath();ctx.arc(0,0,w*.55,0,6.29);ctx.fill();
     ctx.restore();}
   // Movable radar sweep around Earth: rotating cone + trail + blips
   var radarBlips=[];for(var bi=0;bi<14;bi++)radarBlips.push({a:bi/14*6.283+ (bi%3)*.2,r:.45+((bi*37)%50)/100,hit:-9});
@@ -100,13 +100,17 @@
   var earthGL=null,earthReady=false,earthFailed=false,glVerified=false,glDead=false;
   function initEarthGL(){
     var cv=document.createElement("canvas");cv.id="earth-gl";cv.setAttribute("aria-hidden","true");
-    cv.style.cssText="position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none";
+    cv.style.cssText="position:absolute;display:block;pointer-events:none";
     stage.insertBefore(cv,canvas);cv.addEventListener("webglcontextlost",function(e){e.preventDefault();glDead=true;glVerified=false;cv.style.display="none";});
     var gl=cv.getContext("webgl",{alpha:true,antialias:true,preserveDrawingBuffer:false})||cv.getContext("experimental-webgl",{alpha:true});
     if(!gl){cv.remove();return null;}
     var vs="attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
+    var gradOK=!!(gl.getExtension("OES_standard_derivatives")&&gl.getExtension("GL_EXT_shader_texture_lod"));
     var fs=[
+    gradOK?"#extension GL_OES_standard_derivatives : enable":"",
+    gradOK?"#extension GL_EXT_shader_texture_lod : enable":"",
     "precision highp float;",
+    gradOK?"#define TEX(s,uv,dx,dy) texture2DGradEXT(s,uv,dx,dy)":"#define TEX(s,uv,dx,dy) texture2D(s,uv)",
     "uniform sampler2D uDay,uLights,uClouds;",
     "uniform vec2 uCenter;uniform float uRadius,uLon,uTilt,uCloudLon,uTime;uniform vec3 uSun;",
     "vec3 rotY(vec3 v,float a){float c=cos(a),s=sin(a);return vec3(v.x*c+v.z*s,v.y,-v.x*s+v.z*c);}",
@@ -119,31 +123,37 @@
     " vec3 Ne=rotY(rotX(N,-uTilt),uLon);",
     " float lon=atan(Ne.x,Ne.z);float lat=asin(clamp(Ne.y,-1.0,1.0));",
     " vec2 tuv=vec2(lon/6.2831853+0.5,0.5+lat/3.14159265);",
-    " vec3 dayTex=texture2D(uDay,tuv).rgb;",
-    " vec3 lights=texture2D(uLights,tuv).rgb;",
+    // wrap-aware gradients: kills the dark texture-seam line that
+    // otherwise rotates across the globe (mipmap derivative jump)
+    gradOK?" vec2 tdx=dFdx(tuv),tdy=dFdy(tuv);":" vec2 tdx=vec2(0.0),tdy=vec2(0.0);",
+    " if(tdx.x>0.5)tdx.x-=1.0;if(tdx.x<-0.5)tdx.x+=1.0;",
+    " if(tdy.x>0.5)tdy.x-=1.0;if(tdy.x<-0.5)tdy.x+=1.0;",
+    " vec3 dayTex=TEX(uDay,tuv,tdx,tdy).rgb;",
+    " vec3 lights=TEX(uLights,tuv,tdx,tdy).rgb;",
     // lift oceans so blue reads clearly against black space
     " vec3 day=dayTex*1.02+vec3(0.0,0.008,0.03); day=mix(vec3(dot(day,vec3(.333))),day,1.08);",
     " float ocean=smoothstep(0.04,0.16,dayTex.b-max(dayTex.r,dayTex.g));",
     " float shear=sin(lat*2.4)*0.6+sin(lat*5.1)*0.25;",
     " vec2 warp=vec2(sin(tuv.y*19.0+uTime*0.10)+sin(tuv.x*11.0-uTime*0.07),cos(tuv.x*15.0-uTime*0.08));",
     " vec2 cuv=vec2(fract(tuv.x+uCloudLon+shear*uTime*0.00042+warp.x*0.0035),clamp(tuv.y+warp.y*0.0022,0.0,1.0));",
-    " float cloud=texture2D(uClouds,cuv).r;",
+    gradOK?" vec2 cdx=dFdx(cuv),cdy=dFdy(cuv);if(cdx.x>0.5)cdx.x-=1.0;if(cdx.x<-0.5)cdx.x+=1.0;if(cdy.x>0.5)cdy.x-=1.0;if(cdy.x<-0.5)cdy.x+=1.0;":" vec2 cdx=vec2(0.0),cdy=vec2(0.0);",
+    " float cloud=TEX(uClouds,cuv,cdx,cdy).r;",
     " float diff=dot(normalize(Ne),uSun);",
     // floor keeps continents/oceans recognisable on night side too
-    " float dayF=0.035+0.52*smoothstep(-0.20,0.72,diff);",
+    " float dayF=0.30+0.62*smoothstep(-0.35,0.72,diff);",
     " vec3 col=day*dayF;",
     " vec3 sunV0=rotX(rotY(uSun,-uLon),uTilt);",
-    " float cloudShadow=texture2D(uClouds,vec2(fract(cuv.x-sunV0.x*0.008),cuv.y+sunV0.y*0.004)).r;",
-    " col*=1.0-cloudShadow*0.28*smoothstep(-0.05,0.4,diff);",
+    " float cloudShadow=TEX(uClouds,vec2(fract(cuv.x-sunV0.x*0.008),cuv.y+sunV0.y*0.004),cdx,cdy).r;",
+    " col*=1.0-cloudShadow*0.10*smoothstep(-0.05,0.4,diff);",
     " float night=1.0-smoothstep(-0.20,0.24,diff);",
     // golden city lights blinking/twinkling on night side
-    " float tw=0.65+0.75*abs(sin(uTime*2.6+lon*9.0+lat*6.0));",
+    " float tw=0.85+0.35*abs(sin(uTime*1.4+lon*9.0+lat*6.0));",
     " col+=lights*(0.55+4.6*night)*tw*vec3(1.0,0.88,0.68);",
     " float term=pow(max(0.0,1.0-abs(diff+0.04)*3.4),2.0);",
     " col+=vec3(0.95,0.48,0.20)*term*0.10;",
     " float cloudLight=0.22+0.95*smoothstep(-0.28,0.66,diff);",
     " vec3 cloudCol=vec3(0.97,0.985,1.0)*cloudLight+vec3(0.95,0.45,0.18)*term*0.30;",
-    " float cloudAlpha=clamp(max(cloud-0.34,0.0)*0.7,0.0,0.30);",
+    " float cloudAlpha=clamp(max(cloud-0.34,0.0)*0.55,0.0,0.20);",
     " col=mix(col,cloudCol,cloudAlpha);",
     " col+=lights*(3.2*night)*tw*vec3(1.0,0.88,0.68)*cloudAlpha*0.92;",
     " vec3 halfV=normalize(sunV0+vec3(0.0,0.0,1.0));",
@@ -194,36 +204,33 @@
   function drawEarthGL(cx,cy,ER,t){
     if(!earthGL||!earthReady)return false;
     var gl=earthGL.gl,cv=earthGL.cv;
-    var EDPR=Math.min(2,Math.max(DPR,window.devicePixelRatio||1));
-    var w=Math.round(W*EDPR),h=Math.round(H*EDPR);
-    if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;gl.viewport(0,0,w,h);}
+    var EDPR=Math.min(1.5,Math.max(1,window.devicePixelRatio||1));
+    var w=Math.round(ER*2*EDPR),h=w;
+    if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;gl.viewport(0,0,w,h);
+      cv.style.left=(cx-ER)+"px";cv.style.top=(cy-ER)+"px";
+      cv.style.width=(ER*2)+"px";cv.style.height=(ER*2)+"px";}
     gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.uniform2f(earthGL.uCenter,cx*EDPR,(H-cy)*EDPR);
+    gl.uniform2f(earthGL.uCenter,ER*EDPR,ER*EDPR);
     gl.uniform1f(earthGL.uRadius,ER*EDPR);
     // start over viewer's longitude, rotate eastward visibly (~90s/turn)
-    gl.uniform1f(earthGL.uLon,userLon*Math.PI/180+t*(Math.PI*2/150));
+    gl.uniform1f(earthGL.uLon,userLon*Math.PI/180+t*(Math.PI*2/190));
     gl.uniform1f(earthGL.uTilt,0.08);
-    gl.uniform1f(earthGL.uCloudLon,(t*0.0032)%1);
+    gl.uniform1f(earthGL.uCloudLon,(t*0.0019)%1);
     gl.uniform1f(earthGL.uTime,t);
     var sun=sunDir(new Date());
     gl.uniform3f(earthGL.uSun,sun[0],sun[1],sun[2]);
     gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
-    if(!glVerified&&!glDead){
+    if(!glVerified&&!glDead&&!earthGL.checked){
+      earthGL.checked=true;
       try{var px=new Uint8Array(4*25);
-        gl.readPixels(Math.round(cx*EDPR)-2,Math.round((H-cy)*EDPR)-2,5,5,gl.RGBA,gl.UNSIGNED_BYTE,px);
+        gl.readPixels(Math.round(ER*EDPR)-2,Math.round(ER*EDPR)-2,5,5,gl.RGBA,gl.UNSIGNED_BYTE,px);
         var sum=0;for(var i=0;i<px.length;i+=4)sum+=px[i]+px[i+1]+px[i+2]+px[i+3];
         if(sum>200)glVerified=true;else{glDead=true;cv.style.display="none";}
       }catch(e){glDead=true;cv.style.display="none";}
     }
     return glVerified;
   }
-  var fbCache=document.createElement("canvas"),fbKey="";
-  function drawEarthFallback(cx,cy,ER,t){
-    var key=Math.round(ER)+"|"+Math.floor(t*2)+"|"+(texDay.complete&&texDay.naturalWidth?1:0);
-    if(key===fbKey&&fbCache.width){ctx.drawImage(fbCache,cx-ER-24,cy-ER-24,(ER+24)*2,(ER+24)*2);return;}
-    fbKey=key;fbCache.width=(ER+24)*2*DPR;fbCache.height=(ER+24)*2*DPR;
-    var mainCtx=ctx;ctx=fbCache.getContext("2d");ctx.setTransform(DPR,0,0,DPR,0,0);ctx.translate(ER+24-cx,ER+24-cy);
-    drawEarthDisc(cx,cy,ER,t);ctx=mainCtx;ctx.drawImage(fbCache,cx-ER-24,cy-ER-24,(ER+24)*2,(ER+24)*2);}
+  function drawEarthFallback(cx,cy,ER,t){drawEarthDisc(cx,cy,ER,t);}
   function drawEarthDisc(cx,cy,ER,t){
     // Photographic Earth disc, ALWAYS drawn under the WebGL layer so
     // the centre can never be black (GL failure, texture 404, iOS).
@@ -231,7 +238,7 @@
     var fg=ctx.createRadialGradient(cx-ER*.35,cy-ER*.35,ER*.1,cx,cy,ER);
     fg.addColorStop(0,"#8fd0f7");fg.addColorStop(.55,"#1d6fb8");fg.addColorStop(1,"#06294d");
     ctx.fillStyle=fg;ctx.fillRect(cx-ER,cy-ER,ER*2,ER*2);
-    var off=(t*ER*0.022)%(ER*4);
+    var off=(t*ER*0.016)%(ER*4);
     function strip(img,alpha,dy){
       if(!img.complete||!img.naturalWidth)return;
       ctx.globalAlpha=alpha;
@@ -263,7 +270,7 @@
     ctx.save();ctx.font="700 "+fs+"px system-ui,sans-serif";
     var tw=ctx.measureText(label).width,pw=tw+fs*2.6,ph=fs*1.9;
     var x=cx+R*.14,y=cy+R*.30,pulse=.6+.4*Math.sin(t*3);ph=fs*2.3;
-    ctx.shadowColor="rgba(87,230,255,"+(.5+.4*pulse)+")";ctx.shadowBlur=18;
+    ctx.shadowBlur=0;
     var bgd=ctx.createLinearGradient(x,y,x+pw,y+ph);
     bgd.addColorStop(0,"rgba(16,42,66,.94)");bgd.addColorStop(.5,"rgba(4,18,32,.92)");bgd.addColorStop(1,"rgba(10,34,54,.94)");
     ctx.fillStyle=bgd;var cut=ph*.30;
@@ -271,7 +278,7 @@
     // pin line down-left to a point on Earth (second thumbnail)
     ctx.strokeStyle="rgba(120,230,255,.85)";ctx.lineWidth=1.3;
     ctx.beginPath();ctx.moveTo(x+fs*.7,y+ph);ctx.lineTo(x+fs*.7,y+ph+fs*.75);ctx.lineTo(x+fs*.25,y+ph+fs*1.15);ctx.stroke();
-    ctx.fillStyle="#bff1ff";ctx.shadowColor="#57e6ff";ctx.shadowBlur=12;
+    ctx.fillStyle="#bff1ff";
     ctx.beginPath();ctx.arc(x+fs*.25,y+ph+fs*1.15,2.6,0,6.29);ctx.fill();ctx.shadowBlur=0;
     ctx.shadowBlur=0;ctx.strokeStyle="rgba(150,240,255,.98)";ctx.lineWidth=1.8;ctx.stroke();
     ctx.strokeStyle="rgba(245,217,139,.65)";ctx.lineWidth=1;
@@ -294,10 +301,15 @@
   function frame(now){
     var t=(now-start)/1000;ctx.clearRect(0,0,W,H);
     var cx=W*.5,cy=H*.595,R=W*.455/0.93;
-    [[.2,.3,"rgba(40,140,220,.13)",.42],[.85,.22,"rgba(255,150,60,.08)",.34],[.5,.62,"rgba(30,110,190,.16)",.55]].forEach(function(nb){
-      var ng=ctx.createRadialGradient(W*nb[0],H*nb[1],0,W*nb[0],H*nb[1],W*nb[3]);
-      ng.addColorStop(0,nb[2]);ng.addColorStop(1,"rgba(0,0,0,0)");
-      ctx.fillStyle=ng;ctx.fillRect(0,0,W,H);});
+    if(!window.__ewNebula||window.__ewNebula.width!==canvas.width||window.__ewNebula.height!==canvas.height){
+      var nbC=document.createElement("canvas");nbC.width=canvas.width;nbC.height=canvas.height;
+      var nbX=nbC.getContext("2d");nbX.setTransform(DPR,0,0,DPR,0,0);
+      [[.2,.3,"rgba(40,140,220,.13)",.42],[.85,.22,"rgba(255,150,60,.08)",.34],[.5,.62,"rgba(30,110,190,.16)",.55]].forEach(function(nb){
+        var ng=nbX.createRadialGradient(W*nb[0],H*nb[1],0,W*nb[0],H*nb[1],W*nb[3]);
+        ng.addColorStop(0,nb[2]);ng.addColorStop(1,"rgba(0,0,0,0)");
+        nbX.fillStyle=ng;nbX.fillRect(0,0,W,H);});
+      window.__ewNebula=nbC;}
+    ctx.drawImage(window.__ewNebula,0,0,W,H);
     stars.forEach(function(s){ctx.globalAlpha=.35+.65*Math.abs(Math.sin(t*1.5+s.p));
       ctx.fillStyle="#dff4ff";ctx.beginPath();ctx.arc(s.x*W,s.y*H,s.r,0,6.29);ctx.fill();});
     ctx.globalAlpha=1;
@@ -331,31 +343,24 @@
             a0:(i/fam.count)*6.283+rnd()*0.35,
             speed:fam.speed*(0.92+rnd()*0.16),
             size:fam.size*(0.85+rnd()*0.4),
-            variant:(i%2)+1,roll:(rnd()-0.5)*0.45,color:fam.color});
+            variant:(i%2)+1,roll:(rnd()-0.5)*0.45,color:fam.color,
+            ci:0,si:0,cr:0,sr:0});
         }
       });
     }
     var ER=R*0.93;
     function orbitPoint(sd,u){
       // Circular orbit: anomaly u, inclination i, node RAAN.
-      var ci=Math.cos(sd.inc*Math.PI/180),si=Math.sin(sd.inc*Math.PI/180);
-      var xp=Math.cos(u)*R*sd.radius,yp=Math.sin(u)*ci*R*sd.radius;
-      var z=Math.sin(u)*si; // depth: >0 front, <0 behind Earth
-      var cr=Math.cos(sd.raan),sr=Math.sin(sd.raan);
-      return {x:cx+xp*cr-yp*sr,y:cy+(xp*sr+yp*cr)*0.92,z:z};
+      if(!sd.cr&&!sd.sr){var ir=sd.inc*Math.PI/180;
+        sd.ci=Math.cos(ir);sd.si=Math.sin(ir);
+        sd.cr=Math.cos(sd.raan);sd.sr=Math.sin(sd.raan);}
+      var xp=Math.cos(u)*R*sd.radius,yp=Math.sin(u)*sd.ci*R*sd.radius;
+      var z=Math.sin(u)*sd.si; // depth: >0 front, <0 behind Earth
+      return {x:cx+xp*sd.cr-yp*sd.sr,y:cy+(xp*sd.sr+yp*sd.cr)*0.92,z:z};
     }
-    // Faint own-path for every satellite, outside Earth disc only.
-    ctx.save();ctx.lineWidth=1;
-    window.__ewSatDefs.forEach(function(sd){
-      ctx.strokeStyle=sd.color+"0.055)";ctx.beginPath();var pen=false;
-      for(var k=0;k<=72;k++){
-        var pt=orbitPoint(sd,k/72*6.283);
-        if(Math.hypot(pt.x-cx,pt.y-cy)>ER*1.015){
-          if(!pen){ctx.moveTo(pt.x,pt.y);pen=true;}else ctx.lineTo(pt.x,pt.y);
-        }else pen=false;
-      }
-      ctx.stroke();});
-    ctx.restore();
+    // NO orbit lines are drawn at all (Aamir, 19 Dec: black lines on
+    // Earth — remove; simple perfect Earth). Every satellite still
+    // follows its own real computed path; the path itself is invisible.
     var sats=window.__ewSatDefs.map(function(sd){
       var pt=orbitPoint(sd,sd.a0+t*sd.speed);
       var depth=(pt.z+1)/2;
@@ -370,8 +375,11 @@
     sats.filter(function(q){return q.z<-0.15&&q.dist<ER;}).forEach(function(q){
       ctx.save();ctx.globalAlpha=0.85;satellite(q.x,q.y,q.s,q.ang,t,q.variant);ctx.restore();});
     if(!glVerified)drawEarthFallback(cx,cy,ER,t);drawEarthGL(cx,cy,ER,t);if(glDead)drawEarthFallback(cx,cy,ER,t);
-    sats.filter(function(q){return q.dist>=ER*0.94;}).forEach(function(q){
-      ctx.save();ctx.globalAlpha=0.74+0.26*q.depth;
+    sats.forEach(function(q){
+      if(q.dist<ER*0.97)return;
+      var fade=Math.min(1,(q.dist-ER*0.97)/(ER*0.16));
+      fade=fade*fade*(3-2*fade); // smoothstep: no pop at the limb
+      ctx.save();ctx.globalAlpha=(0.74+0.26*q.depth)*fade;
       satellite(q.x,q.y,q.s,q.ang,t,q.variant);ctx.restore();});
     window.__ewSatFamilies={LEO:18,SSO:18,MEO:24,GEO:12};
     window.__ewSatCount=sats.length;
@@ -442,7 +450,7 @@
       ctx.shadowBlur=0;ctx.globalAlpha=1;return true;});
     ctx.restore();
     drawDomainBadge(cx,cy,R,t);
-    if(window.__ewTick)window.__ewTick(t);
+    if(window.__ewTick&&t-(window.__ewHudT||0)>=1/20){window.__ewHudT=t;window.__ewTick(t);}
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
