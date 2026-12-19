@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Exposure Watch{% endblock %}
+{% block hero_class %}hero-compact{% endblock %}
+{% block content %}
+  <div class="glass card dash-card">
+    <h2>DASHBOARD</h2>
+    <p class="welcome">Welcome, <b>{{ user["email"] }}</b></p>
+    {% if msg %}<div class="notice" role="status">{{ msg }}</div>{% endif %}
+    {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+    <p class="next">Add a domain you own and prove it with one DNS TXT record.
+       Verified domains get security checks — email impersonation,
+       SSL certificate and SPF record — each marked
+       <b>At risk</b>, <b>Expires soon</b> or <b>Passed</b>, in plain
+       language with exact fix steps.</p>
+    <div class="domain-actions">
+      <a class="btn ghost small" href="/alerts">&#128274; ALERTS</a>
+    </div>
+  </div>
+
+  <h2 class="section-title">Add a domain</h2>
+  <p class="section-sub">Type the domain exactly as your visitors see it,
+     for example <b>yourcompany.com</b>.</p>
+  <div class="glass card add-card">
+    <form method="post" action="/domains/add">
+      <div class="add-row">
+        <input type="text" id="domain" name="domain" required
+               placeholder="yourcompany.com" autocomplete="off"
+               autocapitalize="none" spellcheck="false"
+               value="{{ typed_domain or '' }}" aria-label="Domain name">
+        <button type="submit" class="btn primary">ADD DOMAIN</button>
+      </div>
+    </form>
+  </div>
+
+  <h2 class="section-title">Your domains</h2>
+  {% if domains %}
+  <div class="domain-list">
+    {% for d in domains %}
+    <div class="glass domain-row">
+      <div class="top">
+        <span class="domain-name">{{ d["domain"] }}</span>
+        {% if d["verified_at"] %}
+          <span class="pill verified">VERIFIED</span>
+        {% else %}
+          <span class="pill awaiting">AWAITING VERIFICATION</span>
+        {% endif %}
+      </div>
+      <p class="domain-meta">
+        Added {{ d["created_at"][:10] }}
+        {% if d["verified_at"] %}&bull; Verified {{ d["verified_at"][:10] }}{% endif %}
+      </p>
+      {% if summaries.get(d["id"]) %}
+      {% set card_class = {"passed": "ok", "expires_soon": "warn",
+                           "at_risk": "risk", "could_not_check": "unknown"} %}
+      {% set short_name = {"dmarc": "EMAIL", "ssl": "SSL", "spf": "SPF"} %}
+      <div class="scan-summary">
+        {% for r in summaries[d["id"]]["results"] %}
+        <span class="mini-pill {{ card_class[r['status']] }}">{{ short_name[r["check_key"]] }}: {{ status_labels[r["status"]] }}</span>
+        {% endfor %}
+        <span class="when">checked {{ summaries[d["id"]]["scan"]["created_at"][:10] }}</span>
+      </div>
+      {% endif %}
+      <div class="domain-actions">
+        {% if d["verified_at"] %}
+        <a class="btn ghost small" href="/domains/{{ d['id'] }}/report">REPORT</a>
+        <form method="post" action="/domains/{{ d['id'] }}/scan">
+          <button type="submit" class="btn primary small">RUN CHECKS</button>
+        </form>
+        {% else %}
+        <a class="btn ghost small" href="/domains/{{ d['id'] }}">TXT INSTRUCTIONS</a>
+        <form method="post" action="/domains/{{ d['id'] }}/verify">
+          <button type="submit" class="btn primary small">VERIFY NOW</button>
+        </form>
+        {% endif %}
+        {% if d["id"] is defined %}
+        <a class="btn ghost small" href="/domains/{{ d['id'] }}/history">&#128274; HISTORY</a>
+        <a class="btn ghost small" href="/domains/{{ d['id'] }}/report.pdf">&#128274; PDF</a>
+        {% endif %}
+        <form method="post" action="/domains/{{ d['id'] }}/delete"
+              onsubmit="return confirm('Remove {{ d['domain'] }} from Exposure Watch?');">
+          <button type="submit" class="btn danger small">DELETE</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="section-sub">No domains yet. Add your first domain above —
+     verification takes about a minute.</p>
+  {% endif %}
+
+  {% include "_pro.html" %}
+{% endblock %}

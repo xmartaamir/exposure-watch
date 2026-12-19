@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Report: {{ domain["domain"] }} — Exposure Watch{% endblock %}
+{% block hero_class %}hero-compact{% endblock %}
+{% block content %}
+  <div class="glass card report-head">
+    <h2>{{ domain["domain"] }}</h2>
+    <p style="margin-top:12px">
+      {% if domain["verified_at"] %}
+        <span class="pill verified">VERIFIED</span>
+      {% else %}
+        <span class="pill awaiting">AWAITING VERIFICATION</span>
+      {% endif %}
+    </p>
+    {% if msg %}<div class="notice" role="status">{{ msg }}</div>{% endif %}
+    {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+
+    {% if not domain["verified_at"] %}
+      <p class="next">Security checks only run on domains you have proved
+         you own. Publish the TXT record for
+         <b>{{ domain["domain"] }}</b> and verify it first — it takes
+         about a minute.</p>
+      <a class="btn primary" href="/domains/{{ domain['id'] }}">TXT INSTRUCTIONS</a>
+    {% elif scan %}
+      <p class="domain-meta">Last checked {{ scan["created_at"] }} UTC</p>
+      <form method="post" action="/domains/{{ domain['id'] }}/scan">
+        <button type="submit" class="btn primary">RUN CHECKS AGAIN</button>
+      </form>
+    {% else %}
+      <p class="next">Ownership confirmed. Run your first checks now:
+         email impersonation, SSL certificate and SPF record — each
+         explained in plain language, with exact fix steps.</p>
+      <form method="post" action="/domains/{{ domain['id'] }}/scan">
+        <button type="submit" class="btn primary">RUN CHECKS</button>
+      </form>
+    {% endif %}
+
+    {% if domain is defined and domain and domain["id"] is defined %}
+    <div class="domain-actions pro-row">
+      <a class="btn ghost small" href="/domains/{{ domain['id'] }}/history">&#128274; HISTORY</a>
+      <a class="btn ghost small" href="/domains/{{ domain['id'] }}/report.pdf">&#128274; PDF REPORT</a>
+      <a class="btn ghost small" href="/alerts">&#128274; ALERTS</a>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if scan %}
+  {# One card per check, same order as the landing sample trio:
+     Email impersonation, SSL certificate, SPF record. #}
+  {% set card_class = {"passed": "ok", "expires_soon": "warn",
+                       "at_risk": "risk", "could_not_check": "unknown"} %}
+  {% set check_name = {"dmarc": "Email impersonation",
+                       "ssl": "SSL certificate", "spf": "SPF record"} %}
+  <div class="report-list">
+    {% for r in results %}
+    <div class="glass report-card {{ card_class[r['status']] }}">
+      <div class="top">
+        <div class="row">
+          <span class="icon" aria-hidden="true">
+            {% if r["check_key"] == "dmarc" %}
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none">
+              <path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+              <path d="M12 8v4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+              <circle cx="12" cy="15.2" r="1.15" fill="currentColor"/>
+            </svg>
+            {% elif r["check_key"] == "ssl" %}
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none">
+              <path d="M7 3h7l5 5v13H7z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+              <path d="M14 3v5h5M10 13h5M10 17h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            {% else %}
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none">
+              <rect x="3" y="5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="1.7"/>
+              <text x="10.5" y="13.2" text-anchor="middle" font-size="5.2" font-weight="700" fill="currentColor" font-family="monospace">DNS</text>
+              <path d="M15 20l2.2 2.2L21.5 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            {% endif %}
+          </span>
+          <h3>{{ check_name[r["check_key"]] }}</h3>
+        </div>
+        <span class="pill {{ card_class[r['status']] }}">{{ status_labels[r["status"]] }}</span>
+      </div>
+      <p class="explanation">{{ r["explanation"] }}</p>
+      {% if r["detail"] %}
+      <p class="check-detail">{{ r["detail"] }}</p>
+      {% endif %}
+      {% if r["fix_steps"] %}
+      <p class="fix-title">How to fix it</p>
+      <ol class="fix-steps">
+        {% for step in r["fix_steps"] %}
+        <li>{{ step }}</li>
+        {% endfor %}
+      </ol>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% include "_pro.html" %}
+
+  <a class="back-link" href="/dashboard">&larr; Back to dashboard</a>
+{% endblock %}

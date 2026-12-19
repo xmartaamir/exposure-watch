@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Exposure Watch{% endblock %}</title>
+  <meta name="description" content="Exposure Watch — continuous domain security monitoring with plain-language alerts. See your risk before attackers do.">
+  <link rel="stylesheet" href="/static/style.css?v=premiumv11">
+</head>
+<body class="{% block body_class %}page{% endblock %}">
+  {# Hero composition EXACTLY like the approved Orbital Command Ring thumbnail
+     (exposure-watch-thumbnail-solar-sentinel-v1.png): huge metallic title
+     edge-to-edge at the top, tagline, gold pill, red beams raining
+     onto a Orbital Command Ring with glowing solar core and shield
+     on a diamond plate, thin double gold frame, and (landing) the
+     three small glass risk cards along the very bottom.
+     The tower scene is the thumbnail artwork itself
+     (/static/orbital-earth.jpg?v=premiumv11); /static/orbital-command.js?v=premiumv11 animates live beams,
+     shattering sparks, ripples and real-time 24-hour lighting
+     over it. #}
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="/">EXPOSURE&nbsp;WATCH</a>
+      <nav>
+        {% if user %}
+          <a href="/dashboard">Dashboard</a>
+          <a href="/alerts">Alerts</a>
+          <form method="post" action="/logout" class="inline-form">
+            <button type="submit" class="nav-btn">Log out</button>
+          </form>
+        {% else %}
+          <a href="/login">Log in</a>
+          <a class="nav-cta" href="/signup">Get started</a>
+        {% endif %}
+      </nav>
+    </header>
+
+    <section class="hero {% block hero_class %}{% endblock %}">
+      <div class="dome-stage" aria-hidden="true">
+        <img class="dome-art" src="/static/orbital-earth.jpg?v=premiumv11" alt="">
+        <div class="dome-tint"></div>
+        <canvas id="dome"></canvas>
+      </div>
+      <div class="eye-logo" aria-hidden="true"><svg viewBox="0 0 120 44"><path d="M6 22 Q60 -14 114 22 Q60 58 6 22Z" fill="none" stroke="#e8c877" stroke-width="2"/><path d="M22 30 Q60 52 98 30" fill="none" stroke="#e8c877" stroke-width="1.4" opacity=".7"/><circle cx="60" cy="22" r="7" fill="none" stroke="#e8c877" stroke-width="2"/><circle cx="60" cy="22" r="2.6" fill="#f5d98b"/></svg></div>
+      <h1 class="metal-title">EXPOSURE WATCH</h1>
+      <div class="title-rule" aria-hidden="true"><i></i></div>
+      <p class="tag">See your risk before attackers do.</p>
+      {% block hero_extra %}{% endblock %}
+    </section>
+
+    {% block content %}{% endblock %}
+
+    <footer class="note">
+      <span class="gold">Exposure Watch</span><br>
+      Continuous domain security monitoring with plain-language alerts.
+    </footer>
+  </div>
+
+  <script src="/static/orbital-command.js?v=premiumv11"></script>
+</body>
+</html>

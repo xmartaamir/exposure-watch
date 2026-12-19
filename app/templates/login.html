@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Log in — Exposure Watch{% endblock %}
+{% block hero_class %}hero-compact{% endblock %}
+{% block content %}
+  <div class="glass card">
+    <h2>LOG IN</h2>
+    <p class="hint">Welcome back. Your Orbital Command Ring is still watching.</p>
+
+    {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+
+    <form method="post" action="/login">
+      <label for="email">Email</label>
+      <input type="email" id="email" name="email" required autocomplete="email"
+             placeholder="you@yourcompany.com" value="{{ email or '' }}">
+
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" required
+             autocomplete="current-password" placeholder="Your password">
+
+      <button type="submit" class="btn primary">LOG IN</button>
+    </form>
+
+    <p class="switch">New to Exposure Watch? <a href="/signup">Create an account</a></p>
+  </div>
+{% endblock %}

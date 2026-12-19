@@ -1,0 +1,40 @@
+{# Pro locked panel. UI only: no checkout, no payment or bank details.
+   Buttons point at the agreed contract routes; the backend decides
+   what a signed-in / Pro user actually sees there. #}
+{% set pro_domain_id = domain['id'] if domain is defined and domain
+   else (domains[0]['id'] if domains is defined and domains else none) %}
+<section class="glass pro-panel" aria-label="Exposure Watch Pro">
+  <div class="pro-head">
+    <span class="pro-badge">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="5" y="10" width="14" height="10" rx="2" stroke="currentColor" stroke-width="2"/>
+        <path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="2"/>
+        <circle cx="12" cy="15" r="1.6" fill="currentColor"/>
+      </svg>
+      PRO
+    </span>
+    <h2>Exposure Watch Pro</h2>
+    <span class="pill warn">LOCKED</span>
+  </div>
+  <p class="pro-sub">Your Orbital Command Ring, watching around the clock — not only when
+     you press a button.</p>
+  <ul class="pro-features">
+    <li><span class="pro-lock" aria-hidden="true">&#128274;</span>
+        <b>Daily scans</b> — every verified domain checked automatically, every day.</li>
+    <li><span class="pro-lock" aria-hidden="true">&#128274;</span>
+        <b>Instant alerts</b> — told the moment a check turns At risk or a certificate nears expiry.</li>
+    <li><span class="pro-lock" aria-hidden="true">&#128274;</span>
+        <b>Scan history</b> — every past result, so you can prove what changed and when.</li>
+    <li><span class="pro-lock" aria-hidden="true">&#128274;</span>
+        <b>PDF reports</b> — a polished report to share with your team or clients.</li>
+  </ul>
+  <div class="pro-actions">
+    {% if pro_domain_id %}
+    <a class="btn ghost small" href="/domains/{{ pro_domain_id }}/history">&#128274; HISTORY</a>
+    <a class="btn ghost small" href="/domains/{{ pro_domain_id }}/report.pdf">&#128274; PDF REPORT</a>
+    {% endif %}
+    <a class="btn ghost small" href="/alerts">&#128274; ALERTS</a>
+  </div>
+  <p class="pro-note">Paid tiers unlock after payment: Basic 2 features, Standard/Premium 3 features, Enterprise all features. Free stays 1 feature / 1 domain. No payment is taken on
+     this page — contact us to activate Pro for your account.</p>
+</section>

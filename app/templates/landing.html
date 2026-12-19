@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Exposure Watch — See your risk before attackers do{% endblock %}
+{% block body_class %}page landing{% endblock %}
+{% block hero_class %}hero-landing{% endblock %}
+
+{# The three small glass cards along the very bottom of the hero,
+   exactly as in the approved thumbnail. #}
+{% block hero_extra %}
+  <div class="hud thumb-hud" aria-label="Live exposure metrics">
+    <div class="thumb-panel thumb-left">
+      <div class="tp-sec"><span class="tp-globe">&#127760;</span><span class="tp-label">GLOBAL<br>THREATS</span><span class="tp-num"><b id="global-threats">1,284</b></span><i class="tp-up2">&#9650; +12%</i>
+      <canvas id="trend-spark" width="220" height="70" aria-label="Global threats trend"></canvas></div>
+      <div class="tp-sec"><span class="tp-shield">&#128737;</span><span class="tp-label">BLOCKED<br>TODAY</span><span class="tp-num"><b class="blocked-count">36,729</b></span><i class="tp-live">&#9679; LIVE</i>
+      <canvas id="attack-graph" width="220" height="56" aria-label="Blocked today graph"></canvas></div>
+      <span hidden><span id="live-score-label">LOW</span><span id="score-bar"></span><span id="attacks-min">0.02</span><span id="blocked-up"></span></span>
+    </div>
+    <div class="thumb-panel thumb-right">
+      <div class="tp-sec"><span class="tp-globe">&#127760;</span><span class="tp-label">DOMAIN STATUS</span><b class="tp-secure2">SECURE</b></div>
+      <div class="tp-sec tp-ring-sec"><span class="tp-ring"><b id="protection-pct">98%</b></span><span class="tp-label">PROTECTION</span>
+      <canvas id="check-graph" width="220" height="40" aria-label="Protection graph"></canvas>
+      <span hidden><span id="last-scan">2m ago</span><span id="threat-bar"></span></span></div>
+    </div>
+  </div>
+  </div>
+{% endblock %}
+
+{% block content %}
+  <p class="sub">Continuous domain security monitoring with plain-language alerts.
+     We watch your email impersonation risk, SSL certificate and SPF record —
+     and tell you exactly what to fix, in words anyone can understand.</p>
+  <p class="sample-note">Sample report for yourcompany.com — your real report appears after signup.</p>
+
+  <div class="cards" id="live-report">
+    <div class="glass status-card risk">
+      <div class="row">
+        <span class="icon">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z" stroke="#ff6b7d" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="M12 8v4" stroke="#ff6b7d" stroke-width="1.9" stroke-linecap="round"/>
+            <circle cx="12" cy="15.2" r="1.15" fill="#ff6b7d"/>
+          </svg>
+        </span>
+        <h3>Email impersonation</h3>
+      </div>
+      <p>Can criminals send email pretending to be your company?</p>
+      <span class="pill risk">&#9888; AT RISK</span>
+    </div>
+
+    <div class="glass status-card warn">
+      <div class="row">
+        <span class="icon">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M7 3h7l5 5v13H7z" stroke="#f0b45a" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="M14 3v5h5M10 13h5M10 17h5" stroke="#f0b45a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <h3>SSL certificate</h3>
+      </div>
+      <p>Is your website certificate about to expire and scare visitors away?</p>
+      <span class="pill warn">&#9888; EXPIRING</span>
+    </div>
+
+    <div class="glass status-card ok">
+      <div class="row">
+        <span class="icon">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3" y="5" width="15" height="11" rx="2" stroke="#4ade80" stroke-width="1.7"/>
+            <text x="10.5" y="13.2" text-anchor="middle" font-size="5.2" font-weight="700" fill="#4ade80" font-family="monospace">DNS</text>
+            <path d="M15 20l2.2 2.2L21.5 18" stroke="#4ade80" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <h3>SPF record</h3>
+      </div>
+      <p>Does your DNS say which servers may send email for your domain?</p>
+      <span class="pill ok">&#10003; PASSED</span>
+    </div>
+  </div>
+
+  <div class="cta-row">
+    {% if user %}
+      <a class="btn primary" href="/dashboard">OPEN DASHBOARD</a>
+    {% else %}
+      <a class="btn primary" href="/signup">START WATCHING MY DOMAIN</a>
+      <a class="btn ghost" href="/login">LOG IN</a>
+    {% endif %}
+  </div>
+
+  <div class="plan-strip" aria-label="Pricing tiers">
+    <div class="glass plan-card"><span class="pill ok">FREE</span><h3>1 feature</h3><p><b>Manual checks</b> + plain-language report.<br>Limit: 1 domain.</p></div>
+    <div class="glass plan-card"><span class="pill warn">BASIC &#128274;</span><h3>2 features</h3><p>Manual checks + <b>daily automatic scans</b>.<br>Limit: 3 domains.</p></div>
+    <div class="glass plan-card"><span class="pill warn">STANDARD &#128274;</span><h3>3 features</h3><p>Manual + daily scans + <b>instant alerts</b>.<br>Limit: 10 domains.</p></div>
+    <div class="glass plan-card"><span class="pill warn">PREMIUM &#128274;</span><h3>3 features</h3><p>Manual + daily scans + instant alerts, higher limit.<br>Limit: 25 domains.</p></div>
+    <div class="glass plan-card pro-plan"><span class="pill warn">ENTERPRISE &#128274;</span><h3>All features</h3><p>Manual, daily scans, alerts, <b>scan history + PDF reports</b>.<br>Limit: 100 domains.</p></div>
+  </div>
+  {% include "_pro.html" %}
+{% endblock %}

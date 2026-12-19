@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Sign up — Exposure Watch{% endblock %}
+{% block hero_class %}hero-compact{% endblock %}
+{% block content %}
+  <div class="glass card">
+    <h2>CREATE ACCOUNT</h2>
+    <p class="hint">One account, every domain you own — watched daily,
+       explained in plain language.</p>
+
+    {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+
+    <form method="post" action="/signup">
+      <label for="email">Email</label>
+      <input type="email" id="email" name="email" required autocomplete="email"
+             placeholder="you@yourcompany.com" value="{{ email or '' }}">
+
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" required minlength="8"
+             autocomplete="new-password" placeholder="At least 8 characters">
+
+      <label for="confirm_password">Confirm password</label>
+      <input type="password" id="confirm_password" name="confirm_password" required
+             autocomplete="new-password" placeholder="Type it again">
+
+      <button type="submit" class="btn primary">CREATE ACCOUNT</button>
+    </form>
+
+    <p class="switch">Already have an account? <a href="/login">Log in</a></p>
+  </div>
+{% endblock %}

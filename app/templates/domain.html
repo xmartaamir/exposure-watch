@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}{{ domain["domain"] }} — Exposure Watch{% endblock %}
+{% block hero_class %}hero-compact{% endblock %}
+{% block content %}
+  <div class="glass card domain-card">
+    <h2>{{ domain["domain"] }}</h2>
+    <p style="margin-top:12px">
+      {% if domain["verified_at"] %}
+        <span class="pill verified">VERIFIED</span>
+      {% else %}
+        <span class="pill awaiting">AWAITING VERIFICATION</span>
+      {% endif %}
+    </p>
+    <p class="domain-meta">
+      Added {{ domain["created_at"][:10] }}
+      {% if domain["verified_at"] %}&bull; Verified {{ domain["verified_at"][:10] }}{% endif %}
+    </p>
+
+    {% if msg %}<div class="notice" role="status">{{ msg }}</div>{% endif %}
+    {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+
+    {% if domain["verified_at"] %}
+      <p class="next">
+        Ownership confirmed — this domain is yours, and Exposure Watch
+        can see your proof record in DNS. You can leave the TXT
+        record in place; it does not affect your website or email.
+        Run your security checks now: email impersonation, SSL
+        certificate and SPF record, each explained in plain language.</p>
+      <div class="domain-actions">
+        <form method="post" action="/domains/{{ domain['id'] }}/scan">
+          <button type="submit" class="btn primary small">RUN CHECKS</button>
+        </form>
+        <a class="btn ghost small" href="/domains/{{ domain['id'] }}/report">VIEW REPORT</a>
+      </div>
+    {% else %}
+      <ol class="steps">
+        <li>Open your domain's <b>DNS settings</b> where you bought the
+            domain (for example Cloudflare, Namecheap or GoDaddy).</li>
+        <li>Add a new <b>TXT record</b> with the host and value below,
+            copied exactly. The host <b>{{ txt_host_short }}</b> creates
+            the name <b>{{ txt_host_full }}</b> — it does not touch your
+            website or email records.</li>
+        <li>Save it, wait a few minutes for DNS to update, then press
+            <b>Verify now</b>. We look up the public record and mark the
+            domain verified the moment we find your code.</li>
+      </ol>
+
+      <div class="record">
+        <label for="txt-type">Record type</label>
+        <div class="copy-row">
+          <input id="txt-type" type="text" readonly value="TXT">
+          <button type="button" class="btn ghost small copy-btn" data-copy="txt-type">COPY</button>
+        </div>
+      </div>
+      <div class="record">
+        <label for="txt-host">Host / Name</label>
+        <div class="copy-row">
+          <input id="txt-host" type="text" readonly value="{{ txt_host_short }}">
+          <button type="button" class="btn ghost small copy-btn" data-copy="txt-host">COPY</button>
+        </div>
+        <p class="hint">Some providers ask for the full name instead:
+           <b>{{ txt_host_full }}</b></p>
+      </div>
+      <div class="record">
+        <label for="txt-value">Value</label>
+        <div class="copy-row">
+          <input id="txt-value" type="text" readonly value="{{ txt_value }}">
+          <button type="button" class="btn ghost small copy-btn" data-copy="txt-value">COPY</button>
+        </div>
+        <p class="hint">This code is unique to your account and this
+           domain. Nobody else can use it to claim your domain.</p>
+      </div>
+
+      <form method="post" action="/domains/{{ domain['id'] }}/verify">
+        <button type="submit" class="btn primary">VERIFY NOW</button>
+      </form>
+    {% endif %}
+
+    {% if domain is defined and domain and domain["id"] is defined %}
+    <div class="domain-actions pro-row">
+      <a class="btn ghost small" href="/domains/{{ domain['id'] }}/history">&#128274; HISTORY</a>
+      <a class="btn ghost small" href="/domains/{{ domain['id'] }}/report.pdf">&#128274; PDF REPORT</a>
+      <a class="btn ghost small" href="/alerts">&#128274; ALERTS</a>
+    </div>
+    {% endif %}
+
+    <div class="domain-actions" style="margin-top:26px">
+      <form method="post" action="/domains/{{ domain['id'] }}/delete"
+            onsubmit="return confirm('Remove {{ domain['domain'] }} from Exposure Watch?');">
+        <button type="submit" class="btn danger small">DELETE DOMAIN</button>
+      </form>
+    </div>
+
+    <a class="back-link" href="/dashboard">&larr; Back to dashboard</a>
+  </div>
+
+  {% include "_pro.html" %}
+
+  <script>
+    // Copy buttons: copy the field next to the button, then say so.
+    document.querySelectorAll(".copy-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var field = document.getElementById(btn.dataset.copy);
+        field.select();
+        var done = function () {
+          btn.textContent = "COPIED";
+          setTimeout(function () { btn.textContent = "COPY"; }, 1600);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(field.value).then(done, function () {
+            document.execCommand("copy"); done();
+          });
+        } else {
+          document.execCommand("copy"); done();
+        }
+      });
+    });
+  </script>
+{% endblock %}
