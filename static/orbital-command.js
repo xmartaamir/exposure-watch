@@ -44,7 +44,7 @@
     if(!img.complete||!img.naturalWidth)return;
     var w=s,h=w*img.naturalHeight/img.naturalWidth;
     ctx.save();ctx.translate(x,y);ctx.rotate(ang||0);
-    ctx.shadowColor="rgba(0,0,0,.9)";ctx.shadowBlur=18;ctx.shadowOffsetY=8;
+    ctx.shadowColor="rgba(0,0,0,0)";ctx.shadowBlur=0;ctx.shadowOffsetY=0;
     ctx.drawImage(img,-w/2,-h/2,w,h);
     ctx.shadowBlur=0;ctx.shadowOffsetY=0;
     ctx.globalCompositeOperation="lighter";
@@ -354,8 +354,7 @@
         ang:sd.variant===2?0.06:-0.04};
     });
     window.__ewBackSats=sats.filter(function(q){return q.depth<0.30&&q.dist<R*1.0;});
-    // orbit route rings UNDER satellites, over Earth edge
-    drawOrbitRings(cx,cy,R,t,now);
+    // Clear Earth: no orbit lines drawn over the globe (Aamir, 19 Dec).
     sats.filter(function(q){return q.depth>=0.30||q.dist>=R*1.0;}).forEach(function(q){
       var dishX=q.x+(q.variant===2?-q.s*.30:q.s*.24),dishY=q.y+q.s*.20;
       var ER=R*0.93,dx=dishX-cx;
@@ -363,7 +362,7 @@
       if(q.y>cy)ty=dishY+q.s*.85;
       satPos.push({x:dishX,y:dishY,tx:dishX,ty:ty});
       satellite(q.x,q.y,q.s,q.ang,t,q.variant);});
-    drawProtectionBeams(cx,cy,R,t,now);
+    // Clear Earth: no beam lines crossing the globe.
     // ---- 3D VFX: threat attacks hit Earth, shield blocks them ----
     /* clean second-thumbnail scene: no fireball attacks */
     if(flashes.length>4)flashes.splice(0,flashes.length-4);

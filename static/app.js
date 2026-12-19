@@ -25,7 +25,7 @@ function renderAuth(){
   $("#ew-auth-title").textContent=mode==="login"?"Log in to Exposure Watch":"Create your free account";
   $("#ew-auth-submit").textContent=mode==="login"?"LOG IN":"CREATE ACCOUNT";
   $("#ew-auth-switch").textContent=mode==="login"?"New here? Create a free account":"Already have an account? Log in";
-  $("#ew-auth-error").textContent=""}
+  $("#ew-auth-error").textContent="";$("#ew-auth-reset").hidden=true}
 async function submitAuth(ev){ev.preventDefault();
   const email=$("#ew-email").value.trim().toLowerCase(),pw=$("#ew-password").value;
   const err=$("#ew-auth-error"),users=load(LS.users,{});
@@ -38,7 +38,7 @@ async function submitAuth(ev){ev.preventDefault();
   }else{
     const u=users[email];
     if(!u){err.textContent="No account for this email on this device — create a free account first.";return}
-    if(await hash(pw,u.salt)!==u.hash){err.textContent="Wrong password. Try again.";return}
+    if(await hash(pw,u.salt)!==u.hash){err.textContent="Wrong password. Forgot it? Use the reset link below — this account lives only in this browser.";$("#ew-auth-reset").hidden=false;return}
   }
   save(LS.session,email);closeAuth();renderSession();
   toast("Welcome, "+email+". Add your domain below and run a free scan.");
@@ -50,7 +50,7 @@ function putData(v){const d=data();d[user()]=v;save(LS.data,d)}
 function renderSession(){
   const e=user();
   $("#ew-nav-auth").innerHTML=e?
-    `<span class="ew-user">${e}</span> <a href="#ew-dashboard">Dashboard</a> <a href="#" id="ew-logout">Log out</a>`:
+    `<span class="ew-user">${e.replace(/[<>&"]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"}[c]))}</span> <a href="#ew-dashboard">Dashboard</a> <a href="#" id="ew-logout">Log out</a>`:
     `<a href="#" data-auth="login">Log in</a> <a class="nav-cta" href="#" data-auth="signup">Get started</a>`;
   $("#ew-dashboard").hidden=!e;
   if(e){$("#ew-dash-user").textContent=e;renderDomains()}
@@ -77,23 +77,33 @@ async function doh(name,type){
   const j=await r.json();return (j.Answer||[]).map(a=>a.data.replace(/^"|"$/g,""))}
 async function sslCheck(dom){
   try{
-    const ctl=new AbortController();setTimeout(()=>ctl.abort(),8000);
+    const ctl=new AbortController();setTimeout(()=>ctl.abort(),12000);
     const r=await fetch(`https://crt.sh/?q=${encodeURIComponent(dom)}&output=json`,{signal:ctl.signal});
     if(!r.ok)throw 0;const certs=await r.json();
     const now=Date.now();
-    const live=certs.map(c=>Date.parse(c.not_after)).filter(t=>t>now).sort((a,b)=>b-a)[0];
+    const valid=certs.filter(c=>Date.parse(c.not_before)<=now&&Date.parse(c.not_after)>now);
+    const named=valid.filter(c=>String(c.name_value||c.common_name||"").toLowerCase().split(/\n/)
+      .some(n=>n===dom||n==="*."+dom.split(".").slice(1).join(".")));
+    const live=(named.length?named:valid).map(c=>Date.parse(c.not_after)).sort((a,b)=>b-a)[0];
     if(!live)return{status:"unknown",label:"SSL: could not verify a current certificate"};
     const days=Math.floor((live-now)/864e5);
     return days<30?{status:"warn",label:`SSL certificate expires in ${days} days`}
                   :{status:"ok",label:`SSL certificate valid (${days} days left)`};
   }catch(e){return{status:"unknown",label:"SSL: could not verify from browser"}}}
-const cleanDomain=v=>v.trim().toLowerCase().replace(/^https?:\/\//,"").replace(/\/.*$/,"").replace(/^www\./,"");
+const cleanDomain=v=>v.trim().toLowerCase().replace(/^https?:\/\//,"").replace(/^[^/@]+@/,"").replace(/[\/:?#].*$/,"").replace(/\.$/,"").replace(/^www\./,"");
 const validDomain=d=>/^(?=.{4,253}$)([a-z0-9-]+\.)+[a-z]{2,}$/.test(d);
+function summaryFor(checks){
+  const n=s=>checks.filter(c=>c.status===s).length,parts=[];
+  if(n("risk"))parts.push(n("risk")+" at risk");
+  if(n("warn"))parts.push(n("warn")+" warning");
+  if(n("unknown"))parts.push(n("unknown")+" could not verify");
+  return parts.length?parts.join(", "):"all checks OK"}
 async function scan(dom){
   const out=$("#ew-result");out.hidden=false;
   out.innerHTML=`<h3>Scanning ${dom}…</h3><p class="ew-muted">Checking DMARC, SPF and SSL live…</p>`;
   out.scrollIntoView({behavior:"smooth"});
   let dmarc,spf;
+  const sslP=sslCheck(dom);
   try{const t=await doh("_dmarc."+dom,"TXT");
     const rec=t.find(x=>x.toLowerCase().includes("v=dmarc1"));
     dmarc=!rec?{status:"risk",label:"Email impersonation: AT RISK — no DMARC record, criminals can spoof your email"}
@@ -106,13 +116,12 @@ async function scan(dom){
       :/[-~]all/i.test(rec)?{status:"ok",label:"SPF record: PASSED"}
       :{status:"warn",label:"SPF record: present but weak (no -all/~all)"};
   }catch(e){spf={status:"unknown",label:"SPF record: could not check (DNS lookup failed)"}}
-  const ssl=await sslCheck(dom);
+  const ssl=await sslP;
   const checks=[dmarc,ssl,spf];
-  const bad=checks.filter(c=>c.status==="risk").length,warn=checks.filter(c=>c.status==="warn").length;
-  const summary=bad?`${bad} at risk, ${warn} warning` : warn?`${warn} warning, rest OK`:"all checks OK";
+  const summary=summaryFor(checks);
   out.innerHTML=`<h3>Report for ${dom}</h3><p class="ew-muted">${new Date().toLocaleString()} — live DNS checks</p>`+
     checks.map(c=>`<p class="ew-check ${c.status}">${c.status==="ok"?"✓":c.status==="unknown"?"?":"⚠"} ${c.label}</p>`).join("")+
-    `<button class="btn ghost small" id="ew-pdf">DOWNLOAD REPORT</button>`;
+    `<button class="btn ghost small" id="ew-pdf">DOWNLOAD REPORT (.txt)</button>`;
   $("#ew-pdf").onclick=()=>downloadReport(dom,checks);
   if(user()){const d=myData();d.history.push({domain:dom,at:Date.now(),summary});putData(d);renderDomains()}
   return checks}
@@ -138,11 +147,20 @@ function bind(){
   $$("[data-del]").forEach(b=>b.onclick=()=>{const d=myData();
     d.domains=d.domains.filter(x=>x!==b.dataset.del);putData(d);renderDomains()});
   $$("[data-locked]").forEach(b=>b.onclick=e=>{e.preventDefault();locked(b.dataset.locked)});
-  $$("[data-plan]").forEach(b=>b.onclick=()=>{
+  $$("[data-plan]").forEach(b=>{b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();b.click()}};b.onclick=()=>{
     if(b.dataset.plan==="FREE"){user()?$("#ew-dashboard").scrollIntoView({behavior:"smooth"}):openAuth("signup")}
-    else locked(b.dataset.plan+" plan")})}
+    else locked(b.dataset.plan+" plan")}})}
 document.addEventListener("DOMContentLoaded",()=>{
   $("#ew-auth-form").addEventListener("submit",submitAuth);
+  $("#ew-auth-reset").onclick=e=>{e.preventDefault();
+    const email=$("#ew-email").value.trim().toLowerCase(),users=load(LS.users,{});
+    if(!users[email]){$("#ew-auth-error").textContent="Enter the account email above first, then reset.";return}
+    if(!confirm("Reset this account on this device? Its saved domain and history here will be removed."))return;
+    delete users[email];save(LS.users,users);
+    const d=data();delete d[email];save(LS.data,d);
+    if(load(LS.session,null)===email)localStorage.removeItem(LS.session);
+    mode="signup";renderAuth();renderSession();
+    $("#ew-auth-error").textContent="Account reset on this device. Create it again with a new password."};
   $("#ew-auth-switch").onclick=e=>{e.preventDefault();mode=mode==="login"?"signup":"login";renderAuth()};
   $("#ew-auth-close").onclick=closeAuth;
   $("#ew-auth").addEventListener("click",e=>{if(e.target.id==="ew-auth")closeAuth()});
@@ -153,5 +171,5 @@ document.addEventListener("DOMContentLoaded",()=>{
     if(!validDomain(dom)){toast("Enter a valid domain, e.g. yourcompany.com");return}
     scan(dom)});
   renderSession();bind()});
-window.__ew={scan,cleanDomain,validDomain,hash};
+window.__ew={scan,cleanDomain,validDomain,hash,summaryFor};
 })();
