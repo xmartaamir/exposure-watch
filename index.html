@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exposure Watch — See your risk before attackers do</title>
+  <meta name="description" content="Exposure Watch — continuous domain security monitoring with plain-language alerts. See your risk before attackers do.">
+  <link rel="stylesheet" href="static/style.css?v=premiumv11">
+</head>
+<body class="page landing">
+  
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="./">EXPOSURE&nbsp;WATCH</a>
+      <nav>
+        
+          <a href="#live-report">Log in</a>
+          <a class="nav-cta" href="#live-report">Get started</a>
+        
+      </nav>
+    </header>
+
+    <section class="hero hero-landing">
+      <div class="dome-stage" aria-hidden="true">
+        <img class="dome-art" src="static/orbital-earth.jpg?v=premiumv11" alt="">
+        <div class="dome-tint"></div>
+        <canvas id="dome"></canvas>
+      </div>
+      <div class="eye-logo" aria-hidden="true"><svg viewBox="0 0 120 44"><path d="M6 22 Q60 -14 114 22 Q60 58 6 22Z" fill="none" stroke="#e8c877" stroke-width="2"/><path d="M22 30 Q60 52 98 30" fill="none" stroke="#e8c877" stroke-width="1.4" opacity=".7"/><circle cx="60" cy="22" r="7" fill="none" stroke="#e8c877" stroke-width="2"/><circle cx="60" cy="22" r="2.6" fill="#f5d98b"/></svg></div>
+      <h1 class="metal-title">EXPOSURE WATCH</h1>
+      <div class="title-rule" aria-hidden="true"><i></i></div>
+      <p class="tag">See your risk before attackers do.</p>
+      
+  
+  <div class="hud thumb-hud" aria-label="Live exposure metrics">
+    <div class="thumb-panel thumb-left">
+      <div class="tp-sec"><span class="tp-globe">&#127760;</span><span class="tp-label">GLOBAL<br>THREATS</span><span class="tp-num"><b id="global-threats">1,284</b></span><i class="tp-up2">&#9650; +12%</i>
+      <canvas id="trend-spark" width="220" height="70" aria-label="Global threats trend"></canvas></div>
+      <div class="tp-sec"><span class="tp-shield">&#128737;</span><span class="tp-label">BLOCKED<br>TODAY</span><span class="tp-num"><b class="blocked-count">36,729</b></span><i class="tp-live">&#9679; LIVE</i>
+      <canvas id="attack-graph" width="220" height="56" aria-label="Blocked today graph"></canvas></div>
+      <span hidden><span id="live-score-label">LOW</span><span id="score-bar"></span><span id="attacks-min">0.02</span><span id="blocked-up"></span></span>
+    </div>
+    <div class="thumb-panel thumb-right">
+      <div class="tp-sec"><span class="tp-globe">&#127760;</span><span class="tp-label">DOMAIN STATUS</span><b class="tp-secure2">SECURE</b></div>
+      <div class="tp-sec tp-ring-sec"><span class="tp-ring"><b id="protection-pct">98%</b></span><span class="tp-label">PROTECTION</span>
+      <canvas id="check-graph" width="220" height="40" aria-label="Protection graph"></canvas>
+      <span hidden><span id="last-scan">2m ago</span><span id="threat-bar"></span></span></div>
+    </div>
+  </div>
+  </div>
+    </section>
+
+    
+  <p class="sub">Continuous domain security monitoring with plain-language alerts.
+     We watch your email impersonation risk, SSL certificate and SPF record —
+     and tell you exactly what to fix, in words anyone can understand.</p>
+  <p class="sample-note">Sample report for yourcompany.com — your real report appears after signup.</p>
+
+  <div class="cards" id="live-report">
+    <div class="glass status-card risk">
+      <div class="row">
+        <span class="icon">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z" stroke="#ff6b7d" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="M12 8v4" stroke="#ff6b7d" stroke-width="1.9" stroke-linecap="round"/>
+            <circle cx="12" cy="15.2" r="1.15" fill="#ff6b7d"/>
+          </svg>
+        </span>
+        <h3>Email impersonation</h3>
+      </div>
+      <p>Can criminals send email pretending to be your company?</p>
+      <span class="pill risk">&#9888; AT RISK</span>
+    </div>
+
+    <div class="glass status-card warn">
+      <div class="row">
+        <span class="icon">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M7 3h7l5 5v13H7z" stroke="#f0b45a" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="M14 3v5h5M10 13h5M10 17h5" stroke="#f0b45a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <h3>SSL certificate</h3>
+      </div>
+      <p>Is your website certificate about to expire and scare visitors away?</p>
+      <span class="pill warn">&#9888; EXPIRING</span>
+    </div>
+
+    <div class="glass status-card ok">
+      <div class="row">
+        <span class="icon">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3" y="5" width="15" height="11" rx="2" stroke="#4ade80" stroke-width="1.7"/>
+            <text x="10.5" y="13.2" text-anchor="middle" font-size="5.2" font-weight="700" fill="#4ade80" font-family="monospace">DNS</text>
+            <path d="M15 20l2.2 2.2L21.5 18" stroke="#4ade80" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <h3>SPF record</h3>
+      </div>
+      <p>Does your DNS say which servers may send email for your domain?</p>
+      <span class="pill ok">&#10003; PASSED</span>
+    </div>
+  </div>
+
+  <div class="cta-row">
+    
+      <a class="btn primary" href="#live-report">START WATCHING MY DOMAIN</a>
+      <a class="btn ghost" href="#live-report">LOG IN</a>
+    
+  </div>
+
+  <div class="plan-strip" aria-label="Pricing tiers">
+    <div class="glass plan-card"><span class="pill ok">FREE</span><h3>1 feature</h3><p><b>Manual checks</b> + plain-language report.<br>Limit: 1 domain.</p></div>
+    <div class="glass plan-card"><span class="pill warn">BASIC &#128274;</span><h3>2 features</h3><p>Manual checks + <b>daily automatic scans</b>.<br>Limit: 3 domains.</p></div>
+    <div class="glass plan-card"><span class="pill warn">STANDARD &#128274;</span><h3>3 features</h3><p>Manual + daily scans + <b>instant alerts</b>.<br>Limit: 10 domains.</p></div>
+    <div class="glass plan-card"><span class="pill warn">PREMIUM &#128274;</span><h3>3 features</h3><p>Manual + daily scans + instant alerts, higher limit.<br>Limit: 25 domains.</p></div>
+    <div class="glass plan-card pro-plan"><span class="pill warn">ENTERPRISE &#128274;</span><h3>All features</h3><p>Manual, daily scans, alerts, <b>scan history + PDF reports</b>.<br>Limit: 100 domains.</p></div>
+  </div>
+  
+
+<section class="glass pro-panel" aria-label="Exposure Watch Pro">
+  <div class="pro-head">
+    <span class="pro-badge">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="5" y="10" width="14" height="10" rx="2" stroke="currentColor" stroke-width="2"/>
+        <path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="2"/>
+        <circle cx="12" cy="15" r="1.6" fill="currentColor"/>
+      </svg>
+      PRO
+    </span>
+    <h2>Exposure Watch Pro</h2>
+    <span class="pill warn">LOCKED</span>
+  </div>
+  <p class="pro-sub">Your Orbital Command Ring, watching around the clock — not only when
+     you press a button.</p>
+  <ul class="pro-features">
+    <li><span class="pro-lock" aria-hidden="true">&#128274;</span>
+        <b>Daily scans</b> — every verified domain checked automatically, every day.</li>
+    <li><span class="pro-lock" aria-hidden="true">&#128274;</span>
+        <b>Instant alerts</b> — told the moment a check turns At risk or a certificate nears expiry.</li>
+    <li><span class="pro-lock" aria-hidden="true">&#128274;</span>
+        <b>Scan history</b> — every past result, so you can prove what changed and when.</li>
+    <li><span class="pro-lock" aria-hidden="true">&#128274;</span>
+        <b>PDF reports</b> — a polished report to share with your team or clients.</li>
+  </ul>
+  <div class="pro-actions">
+    
+    <a class="btn ghost small" href="/domains/{{ pro_domain_id }}/history">&#128274; HISTORY</a>
+    <a class="btn ghost small" href="/domains/{{ pro_domain_id }}/report.pdf">&#128274; PDF REPORT</a>
+    
+    <a class="btn ghost small" href="/alerts">&#128274; ALERTS</a>
+  </div>
+  <p class="pro-note">Paid tiers unlock after payment: Basic 2 features, Standard/Premium 3 features, Enterprise all features. Free stays 1 feature / 1 domain. No payment is taken on
+     this page — contact us to activate Pro for your account.</p>
+</section>
+
+
+
+    <footer class="note">
+      <span class="gold">Exposure Watch</span><br>
+      Continuous domain security monitoring with plain-language alerts.
+    </footer>
+  </div>
+
+  <script>window.__ewSample={"mode": "sample", "label": "SAMPLE LIVE", "score": 32, "score_label": "LOW RISK", "trend": [58, 52, 47, 41, 36, 32], "shield_integrity": 84.0, "domains": 1, "checks_run": 3, "critical": 1, "passed": 1, "checks": [{"key": "dmarc", "label": "Email impersonation", "status": "at_risk", "risk": 70}, {"key": "ssl", "label": "SSL certificate", "status": "expires_soon", "risk": 26}, {"key": "spf", "label": "SPF record", "status": "passed", "risk": 0}], "feed": [{"message": "Sample: email impersonation at risk"}, {"message": "Sample: SSL certificate expiring"}, {"message": "Sample: SPF record passed"}]};(function(){var f=window.fetch;window.fetch=function(u,o){if(String(u).includes("/api/live-metrics"))return Promise.resolve({json:function(){return Promise.resolve(window.__ewSample)}});return f(u,o)}})();</script><script src="static/orbital-command.js?v=premiumv11"></script>
+</body>
+</html>

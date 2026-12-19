@@ -1,0 +1,25 @@
+# Exposure Watch — run the whole app with one command:
+#
+#     docker compose up --build
+#
+# Then open http://127.0.0.1:8000 in your browser.
+# Stop it with Ctrl+C, or run it in the background:  docker compose up -d
+
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      # Signs login cookies. For anything beyond your own laptop, replace
+      # this with a long random value, e.g. from:
+      #   python3 -c "import secrets; print(secrets.token_hex(32))"
+      SECRET_KEY: "dev-only-change-me-in-production"
+      DATABASE_PATH: /app/data/exposure_watch.db
+    volumes:
+      # Named volume: your SQLite database survives container restarts.
+      - exposure-watch-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  exposure-watch-data:

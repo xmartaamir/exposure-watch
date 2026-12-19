@@ -1,0 +1,12 @@
+# Exposure Watch — Python dependencies
+# Install with:  pip install -r requirements.txt
+fastapi>=0.110          # web framework
+uvicorn[standard]>=0.29 # ASGI server that runs the app
+jinja2>=3.1             # HTML templates
+python-multipart>=0.0.9 # lets FastAPI read HTML form submissions
+dnspython>=2.6          # real DNS lookups (TXT ownership check; step 3 checks too)
+
+fpdf2>=2.7              # real PDF report generation (step 4, Pro)
+
+# Dev / test only (not needed in the Docker image):
+#   pip install pytest httpx
