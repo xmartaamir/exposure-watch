@@ -195,6 +195,7 @@
 function planOf(el){var t=(el.getAttribute&&el.getAttribute('data-plan'))||el.textContent||'';
  var m=t.match(/ENTERPRISE|PREMIUM|STANDARD|BASIC|PRO GUARD|VIP/i);return m?m[0].toLowerCase().replace(/\b\w/g,function(c){return c.toUpperCase()}):null;}
 document.addEventListener('click',function(e){
+ if(e.target.closest&&e.target.closest('#ownerLoginModal,#ownerLoginBtn,#ownerVipBadge'))return;
  if(document.body.classList.contains('owner-vip')||localStorage.getItem('aamir_owner_vip')==='1')return;
  var el=e.target.closest('a,button,[role="button"],.plan-card,article.card,.tier,.pricing-card');
  if(!el)return; var txt=(el.textContent||'').trim();
@@ -445,30 +446,32 @@ document.addEventListener('click',function(e){
     var old=document.getElementById("ownerLoginModal");if(old)old.remove();
     var ov=document.createElement("div");ov.id="ownerLoginModal";
     ov.setAttribute("style","position:fixed;inset:0;z-index:100000;background:rgba(3,6,16,.72);display:grid;place-items:center;padding:18px");
-    ov.innerHTML='<form id="ownerLoginForm" style="width:min(380px,100%);background:#0e1626;color:#fff;border:1px solid rgba(245,197,66,.55);border-radius:18px;padding:26px;font-family:Inter,system-ui;box-shadow:0 24px 70px rgba(0,0,0,.55)">'
+    ov.innerHTML='<form id="ownerLoginForm" onsubmit="return false" style="width:min(380px,100%);background:#0e1626;color:#fff;border:1px solid rgba(245,197,66,.55);border-radius:18px;padding:26px;font-family:Inter,system-ui;box-shadow:0 24px 70px rgba(0,0,0,.55)">'
       +'<div style="font-size:12px;letter-spacing:.14em;color:#f5c542;font-weight:900">★ OWNER VIP · ENTERPRISE</div>'
       +'<h3 style="margin:10px 0 4px;font-size:22px">Owner login</h3>'
       +'<p style="margin:0 0 18px;color:#b9c4d8;font-size:14px">Same company email and password for every tool. All features unlock.</p>'
       +'<label style="font-size:13px;font-weight:700">Email<input id="ownerEmailInput" type="email" autocomplete="username" required style="width:100%;box-sizing:border-box;margin:6px 0 14px;padding:12px;border-radius:10px;border:1px solid #33415e;background:#0b1220;color:#fff"></label>'
       +'<label style="font-size:13px;font-weight:700">Password<input id="ownerPasswordInput" type="password" autocomplete="current-password" required style="width:100%;box-sizing:border-box;margin:6px 0 8px;padding:12px;border-radius:10px;border:1px solid #33415e;background:#0b1220;color:#fff"></label>'
       +'<div id="ownerLoginError" role="alert" style="min-height:20px;color:#f87171;font-size:13px;font-weight:700"></div>'
-      +'<button id="ownerLoginSubmit" type="submit" style="width:100%;padding:13px;border:0;border-radius:11px;background:linear-gradient(135deg,#f5c542,#ff8a3d);color:#1a1200;font-weight:900;cursor:pointer">Unlock Enterprise</button>'
+      +'<button id="ownerLoginSubmit" type="button" style="width:100%;padding:13px;border:0;border-radius:11px;background:linear-gradient(135deg,#f5c542,#ff8a3d);color:#1a1200;font-weight:900;cursor:pointer">Unlock Enterprise</button>'
       +'<button type="button" id="ownerLoginCancel" style="width:100%;padding:11px;margin-top:9px;border:1px solid #33415e;border-radius:11px;background:transparent;color:#dbe4f3;font-weight:700;cursor:pointer">Cancel</button></form>';
     document.body.appendChild(ov);
-    ov.addEventListener("click",function(e){if(e.target===ov||e.target.id==="ownerLoginCancel")ov.remove()});
+    ov.addEventListener("click",function(e){e.stopPropagation();if(e.target===ov||e.target.id==="ownerLoginCancel")ov.remove()});
     document.getElementById("ownerEmailInput").focus();
-    document.getElementById("ownerLoginForm").addEventListener("submit",function(e){
-      e.preventDefault();
+    function doOwnerLogin(e){
+      if(e){e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation();}
       var email=document.getElementById("ownerEmailInput").value.trim().toLowerCase();
       var pw=document.getElementById("ownerPasswordInput").value;
       var err=document.getElementById("ownerLoginError"),btn=document.getElementById("ownerLoginSubmit");
-      if(email!==OWNER_EMAIL){err.textContent="This login is for the company owner email only.";return}
-      btn.disabled=true;btn.textContent="Checking…";
+      if(email!==OWNER_EMAIL){err.style.color="#f87171";err.textContent="This login is for the company owner email only.";return}
+      btn.disabled=true;btn.textContent="Checking…";err.style.color="#f5c542";err.textContent="Checking your password…";
       verifyOwnerPassword(pw).then(function(ok){
-        if(ok){ov.remove();unlock();alert("Welcome — Owner VIP enterprise access unlocked.");}
-        else{err.textContent="Wrong password. Try again.";btn.disabled=false;btn.textContent="Unlock Enterprise";}
-      }).catch(function(){err.textContent="Login check failed. Try again.";btn.disabled=false;btn.textContent="Unlock Enterprise";});
-    });
+        if(ok){err.style.color="#4ade80";err.textContent="✓ Unlocked — Owner VIP Enterprise active.";btn.textContent="✓ Unlocked";unlock();setTimeout(function(){ov.remove()},700);}
+        else{err.style.color="#f87171";err.textContent="Wrong password. Try again.";btn.disabled=false;btn.textContent="Unlock Enterprise";}
+      }).catch(function(){err.style.color="#f87171";err.textContent="Login check failed. Try again.";btn.disabled=false;btn.textContent="Unlock Enterprise";});
+    }
+    document.getElementById("ownerLoginSubmit").addEventListener("click",doOwnerLogin,true);
+    document.getElementById("ownerLoginForm").addEventListener("submit",doOwnerLogin,true);
   }
   document.addEventListener("click",function(e){
     if(e.target.id!=="ownerLoginBtn")return;
