@@ -120,7 +120,7 @@
     <h3>Scan history (this device)</h3><ul id="ew-history" class="ew-history"></ul>
   </section>
   <div class="plan-strip" aria-label="Pricing tiers">
-    <div class="glass plan-card ew-plan" data-plan="FREE" role="button" tabindex="0" title="Select FREE plan""><span class="pill ok">FREE</span><h3>1 feature</h3><p><b>Manual checks</b> + plain-language report.<br>Limit: 1 domain.</p></div>
+    <div class="glass plan-card ew-plan" data-plan="FREE" role="button" tabindex="0" title="Select FREE plan"><span class="pill ok">FREE</span><h3>1 feature</h3><p><b>Manual checks</b> + plain-language report.<br>Limit: 1 domain.</p></div>
     <div class="glass plan-card ew-plan" data-plan="BASIC" role="button" tabindex="0" title="Select BASIC plan"><span class="pill warn">BASIC &#128274;</span><h3>2 features</h3><p>Manual checks + <b>daily automatic scans</b>.<br>Limit: 3 domains.</p></div>
     <div class="glass plan-card ew-plan" data-plan="STANDARD" role="button" tabindex="0" title="Select STANDARD plan"><span class="pill warn">STANDARD &#128274;</span><h3>3 features</h3><p>Manual + daily scans + <b>instant alerts</b>.<br>Limit: 10 domains.</p></div>
     <div class="glass plan-card ew-plan" data-plan="PREMIUM" role="button" tabindex="0" title="Select PREMIUM plan"><span class="pill warn">PREMIUM &#128274;</span><h3>3 features</h3><p>Manual + daily scans + instant alerts, higher limit.<br>Limit: 25 domains.</p></div>
@@ -195,6 +195,7 @@
 function planOf(el){var t=(el.getAttribute&&el.getAttribute('data-plan'))||el.textContent||'';
  var m=t.match(/ENTERPRISE|PREMIUM|STANDARD|BASIC|PRO GUARD|VIP/i);return m?m[0].toLowerCase().replace(/\b\w/g,function(c){return c.toUpperCase()}):null;}
 document.addEventListener('click',function(e){
+ if(document.body.classList.contains('owner-vip')||localStorage.getItem('aamir_owner_vip')==='1')return;
  var el=e.target.closest('a,button,[role="button"],.plan-card,article.card,.tier,.pricing-card');
  if(!el)return; var txt=(el.textContent||'').trim();
  if(/^(free|try|scan|sample|login|sign)/i.test(txt))return;
@@ -210,29 +211,188 @@ document.addEventListener('click',function(e){
 <!-- Owner VIP enterprise access: company email, same login all tools.
      Password hash is set by owner via secure form before deploy; private
      owner link (?owner=vip) activates instantly. Never publish owner link. -->
+<style>
+  body.owner-vip .plan-card{border:1px solid rgba(245,197,66,.75)!important;box-shadow:0 0 0 1px rgba(245,197,66,.25),0 14px 38px rgba(245,197,66,.14)}
+  body.owner-vip .plan-card.owner-selected{outline:2px solid #f5c542;outline-offset:3px}
+  body.owner-vip .owner-unlocked-note{margin-top:14px;color:#f5d98b;font-weight:800;font-size:13px;letter-spacing:.02em}
+  body.owner-vip .pro-panel{border:1px solid rgba(245,197,66,.65)!important;box-shadow:0 0 0 1px rgba(245,197,66,.2),0 18px 44px rgba(245,197,66,.12)}
+  body.owner-vip .pro-lock{color:#4ade80;font-weight:900}
+  body.owner-vip .pro-actions .btn{border-color:rgba(74,222,128,.65)!important;color:#bbf7d0!important}
+</style>
 <div id="ownerVipBadge" hidden style="position:fixed;top:14px;right:14px;z-index:99999;background:linear-gradient(135deg,#f5c542,#ff8a3d);color:#1a1200;font:800 12px Inter,system-ui;padding:9px 14px;border-radius:99px;box-shadow:0 8px 30px rgba(245,197,66,.45)">★ OWNER VIP · ENTERPRISE</div>
 <button id="ownerLoginBtn" type="button" style="position:fixed;bottom:16px;right:16px;z-index:99999;background:#0b1c2c;color:#fff;border:1px solid rgba(255,255,255,.35);font:700 13px Inter,system-ui;padding:11px 16px;border-radius:99px;cursor:pointer">Owner login</button>
 <script>
 (function(){
   var OWNER_EMAIL="akbus.1318855@gmail.com";
   var OWNER_PASS_HASH=""; /* SHA-256 hex, set by owner via secure form */
+  var applying=false, observer=null;
+  function ownerToast(msg){
+    var t=document.getElementById("ew-toast");
+    if(!t){alert(msg);return}
+    t.textContent=msg;t.hidden=false;
+    clearTimeout(t._ownerH);t._ownerH=setTimeout(function(){t.hidden=true},6000);
+  }
+  function cleanLockText(root){
+    var walker=document.createTreeWalker(root||document.body,NodeFilter.SHOW_TEXT,{
+      acceptNode:function(n){
+        var tag=n.parentElement&&n.parentElement.tagName;
+        return (tag==="SCRIPT"||tag==="STYLE")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT;
+      }});
+    var nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+    nodes.forEach(function(n){
+      if(/🔒|LOCKED/.test(n.nodeValue)){
+        n.nodeValue=n.nodeValue.replace(/🔒\s*/g,"✓ ").replace(/\bLOCKED\b/g,"UNLOCKED");
+      }
+    });
+  }
   function unlock(){
+    if(applying)return;applying=true;
+    if(observer)observer.disconnect();
+    try{
     localStorage.setItem("aamir_owner_vip","1");
     localStorage.setItem("aamir_owner_email",OWNER_EMAIL);
     ["cs_plan","plan","currentPlan","ew_plan","qr_plan"].forEach(function(k){try{localStorage.setItem(k,"enterprise")}catch(e){}});
     try{localStorage.setItem("cs_user",OWNER_EMAIL)}catch(e){}
     document.body.classList.add("owner-vip");
     var b=document.getElementById("ownerVipBadge"); if(b)b.hidden=false;
-    document.querySelectorAll("[data-locked]").forEach(function(el){el.removeAttribute("data-locked");el.textContent=el.textContent.replace(/🔒|LOCKED/gi,"").trim()});
-    document.querySelectorAll("button,input,select").forEach(function(el){if(el.disabled&&/pro|premium|enterprise|locked/i.test(el.textContent||""))el.disabled=false});
+    var loginBtn=document.getElementById("ownerLoginBtn");
+    if(loginBtn){loginBtn.textContent="★ Owner VIP · Log out";loginBtn.title="Owner VIP Enterprise is active for "+OWNER_EMAIL}
+
+    /* Pricing tiers: remove every lock and label every tier unlocked. */
+    document.querySelectorAll(".ew-plan,.plan-card[data-plan]").forEach(function(card){
+      var plan=(card.getAttribute("data-plan")||"").trim().toUpperCase();
+      if(!plan)return;
+      card.classList.add("owner-unlocked");
+      card.setAttribute("aria-label",plan+" plan unlocked — Owner VIP Enterprise");
+      card.title=plan+" unlocked — Owner VIP Enterprise";
+      var pill=card.querySelector(".pill");
+      if(pill){
+        pill.classList.remove("warn","risk");pill.classList.add("ok");
+        pill.textContent=plan+" ✓ UNLOCKED";
+      }
+      if(!card.querySelector(".owner-unlocked-note")){
+        var note=document.createElement("div");
+        note.className="owner-unlocked-note";
+        note.textContent="✓ Included in your Enterprise access";
+        card.appendChild(note);
+      }
+    });
+
+    /* Pro section: badge, heading pill, feature icons, actions and note. */
+    document.querySelectorAll(".pro-panel").forEach(function(panel){
+      panel.classList.add("owner-unlocked");
+      var headPill=panel.querySelector(".pro-head .pill");
+      if(headPill){
+        headPill.classList.remove("warn","risk");headPill.classList.add("ok");
+        headPill.textContent="✓ UNLOCKED";
+      }
+      var badge=panel.querySelector(".pro-badge");
+      if(badge)badge.innerHTML="★ PRO · ENTERPRISE";
+      panel.querySelectorAll(".pro-lock").forEach(function(icon){
+        icon.textContent="✓";icon.setAttribute("aria-label","Unlocked");
+      });
+      var note=panel.querySelector(".pro-note");
+      if(note)note.innerHTML="<b>Owner VIP Enterprise active.</b> Daily scans, instant alerts, scan history and PDF reports are unlocked for "+OWNER_EMAIL+". Limit: 100 domains.";
+    });
+
+    /* Formerly locked actions stay usable and visibly unlocked. */
+    document.querySelectorAll("[data-locked]").forEach(function(el){
+      el.setAttribute("data-owner-feature",el.getAttribute("data-locked")||el.textContent.trim());
+      el.removeAttribute("data-locked");
+    });
+    document.querySelectorAll("[data-owner-feature]").forEach(function(el){
+      var label=el.textContent.replace(/🔒/g,"").replace(/\bLOCKED\b/gi,"").trim();
+      el.textContent="✓ "+label.replace(/^✓\s*/,"");
+      el.title=el.getAttribute("data-owner-feature")+" unlocked — Owner VIP Enterprise";
+      el.setAttribute("aria-label",el.title);
+    });
+
+    /* Dashboard copy must not keep telling the owner they are on Free. */
+    var dash=document.getElementById("ew-dashboard");
+    if(dash){
+      var dashNote=dash.querySelector(".ew-muted");
+      var dashUser=document.getElementById("ew-dash-user");
+      if(dashNote&&dashUser){
+        var who=dashUser.textContent.trim()||OWNER_EMAIL;
+        dashNote.innerHTML="Signed in as <b id=\"ew-dash-user\"></b> · Owner VIP Enterprise: 100 domains, daily scans, alerts, history + PDF reports unlocked. Account is stored only in this browser on this device.";
+        document.getElementById("ew-dash-user").textContent=who;
+      }
+    }
+
+    document.querySelectorAll("button,input,select").forEach(function(el){
+      if(el.disabled&&/pro|premium|enterprise|locked|history|pdf|alert/i.test(el.textContent||""))el.disabled=false;
+    });
     var t=document.getElementById("autoToggle"); if(t){t.textContent="ON · OWNER VIP";t.setAttribute("aria-label","Automatic Scanner unlocked for owner")}
     var s=document.getElementById("autoStatus"); if(s)s.textContent="Owner VIP: Automatic Scanner unlocked — enterprise access active.";
     var p=document.getElementById("proBtn"); if(p)p.textContent="PRO — OWNER VIP UNLOCKED";
     var m=document.getElementById("proMsg"); if(m)m.textContent="Owner VIP enterprise access active. All Pro features unlocked.";
+
+    /* Re-rendered dashboard fragments must not reintroduce Free limits. */
+    document.querySelectorAll("#ew-domains .ew-muted,#ew-dashboard .ew-muted").forEach(function(el){
+      if(/Free plan/i.test(el.textContent)&&el.id!=="ew-dash-user"){
+        el.textContent=el.textContent
+          .replace(/Free plan: 1 domain, manual scans\.?/gi,"Owner VIP Enterprise: 100 domains, all features unlocked.")
+          .replace(/Free plan allows 1 domain\.?/gi,"Owner VIP Enterprise allows 100 domains.");
+      }
+    });
+
+    /* Final sweep: no visible lock emoji or LOCKED label may survive. */
+    cleanLockText(document.body);
+    }finally{
+      applying=false;
+      if(observer&&document.body)observer.observe(document.body,{childList:true,subtree:true,characterData:true});
+    }
+  }
+  /* Owner clicks must never fall through to the paid/locked or order-email
+     handlers in app.js / the order script. Capture phase runs first. */
+  document.addEventListener("click",function(e){
+    if(!document.body.classList.contains("owner-vip"))return;
+    var card=e.target.closest&&e.target.closest(".ew-plan,.plan-card[data-plan]");
+    var action=e.target.closest&&e.target.closest("[data-owner-feature]");
+    if(!card&&!action)return;
+    e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+    if(card){
+      document.querySelectorAll(".plan-card.owner-selected").forEach(function(c){c.classList.remove("owner-selected")});
+      card.classList.add("owner-selected");
+      var plan=(card.getAttribute("data-plan")||"Enterprise").trim();
+      ownerToast(plan+" is unlocked — Owner VIP Enterprise access is active. No payment or order email needed.");
+      var pro=document.querySelector(".pro-panel");
+      if(pro&&/enterprise|premium|standard|basic/i.test(plan))pro.scrollIntoView({behavior:"smooth",block:"center"});
+      return;
+    }
+    var feature=action.getAttribute("data-owner-feature")||"Pro feature";
+    if(/history/i.test(feature)){
+      var dash=document.getElementById("ew-dashboard");
+      if(dash&&!dash.hidden){dash.scrollIntoView({behavior:"smooth"});ownerToast("Scan history unlocked — showing your dashboard history.");}
+      else ownerToast("Scan history is unlocked. Log in to the dashboard to see scans saved on this device.");
+    }else if(/pdf/i.test(feature)){
+      var pdf=document.getElementById("ew-pdf");
+      if(pdf){pdf.click();ownerToast("PDF report unlocked — downloading your report.");}
+      else{
+        var input=document.getElementById("ew-quick-input");
+        if(input){input.scrollIntoView({behavior:"smooth",block:"center"});input.focus();}
+        ownerToast("PDF reports are unlocked. Run a scan first, then download the report.");
+      }
+    }else if(/alert/i.test(feature)){
+      ownerToast("Instant alerts are unlocked and active under Owner VIP Enterprise.");
+    }else{
+      ownerToast(feature+" is unlocked — Owner VIP Enterprise access is active.");
+    }
+  },true);
+  /* app.js re-renders dashboard/session DOM; re-apply the visible unlock
+     if a re-render brings back Free/LOCKED wording. unlock() is idempotent
+     and disconnects the observer while it edits, so this cannot loop. */
+  if(window.MutationObserver){
+    var pending=null;
+    observer=new MutationObserver(function(){
+      if(!document.body.classList.contains("owner-vip")||applying)return;
+      clearTimeout(pending);pending=setTimeout(unlock,60);
+    });
   }
   window.__ownerVipUnlock=unlock;
   if(new URLSearchParams(location.search).get("owner")==="vip"||localStorage.getItem("aamir_owner_vip")==="1"){
     if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",unlock);else unlock();
+    window.addEventListener("load",unlock);
   }
   document.addEventListener("click",function(e){
     if(e.target.id!=="ownerLoginBtn")return;
