@@ -206,7 +206,7 @@ document.addEventListener('click',function(e){
  var name=plan?(TOOL+' '+plan):(TOOL+' custom order');
  var subject='Order: '+name;
  var body='Hello,\n\nI want to order: '+name+'\n\nName: \nCompany / domain: \nPlan: '+(plan||'')+'\nCountry: \nMessage: \n\nPlease send me the payment link and next steps.\n';
- location.href='mailto:akbus.1318855@gmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+ if(window.__buyerOrder){window.__buyerOrder(name,plan,TOOL)}else{location.href='mailto:akbus.1318855@gmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)}
 },true);})();
 </script>
 <!-- Owner VIP enterprise access: company email, same login all tools.
@@ -220,7 +220,7 @@ document.addEventListener('click',function(e){
   body.owner-vip .pro-lock{color:#4ade80;font-weight:900}
   body.owner-vip .pro-actions .btn{border-color:rgba(74,222,128,.65)!important;color:#bbf7d0!important}
 </style>
-<div id="ownerVipBadge" hidden style="position:fixed;top:14px;right:14px;z-index:99999;background:linear-gradient(135deg,#f5c542,#ff8a3d);color:#1a1200;font:800 12px Inter,system-ui;padding:9px 14px;border-radius:99px;box-shadow:0 8px 30px rgba(245,197,66,.45)">★ OWNER VIP · ENTERPRISE</div>
+<div id="ownerVipBadge" hidden style="position:fixed;top:14px;right:14px;z-index:99999;background:linear-gradient(135deg,#f5c542,#ff8a3d);color:#1a1200;font:800 12px Inter,system-ui;padding:9px 14px;border-radius:99px;box-shadow:0 8px 30px rgba(245,197,66,.45)">★ AAMIR KHAN · OWNER VIP · ENTERPRISE</div>
 <button id="ownerLoginBtn" type="button" style="position:fixed;bottom:16px;right:16px;z-index:99999;background:#0b1c2c;color:#fff;border:1px solid rgba(255,255,255,.35);font:700 13px Inter,system-ui;padding:11px 16px;border-radius:99px;cursor:pointer">Owner login</button>
 <script>
 (function(){
@@ -250,14 +250,14 @@ document.addEventListener('click',function(e){
     if(applying)return;applying=true;
     if(observer)observer.disconnect();
     try{
-    localStorage.setItem("aamir_owner_vip","1");
+    localStorage.setItem("aamir_owner_vip","1");try{localStorage.setItem("aamir_owner_vip_session",JSON.stringify({name:"Aamir Khan",email:OWNER_EMAIL,plan:"Enterprise",exp:Date.now()+365*24*60*60*1000}))}catch(e){}
     localStorage.setItem("aamir_owner_email",OWNER_EMAIL);
     ["cs_plan","plan","currentPlan","ew_plan","qr_plan"].forEach(function(k){try{localStorage.setItem(k,"enterprise")}catch(e){}});
     try{localStorage.setItem("cs_user",OWNER_EMAIL)}catch(e){}
     document.body.classList.add("owner-vip");
     var b=document.getElementById("ownerVipBadge"); if(b)b.hidden=false;
     var loginBtn=document.getElementById("ownerLoginBtn");
-    if(loginBtn){loginBtn.textContent="★ Owner VIP · Log out";loginBtn.title="Owner VIP Enterprise is active for "+OWNER_EMAIL}
+    if(loginBtn){loginBtn.style.display="none"}
 
     /* Pricing tiers: remove every lock and label every tier unlocked. */
     document.querySelectorAll(".ew-plan,.plan-card[data-plan]").forEach(function(card){
@@ -391,7 +391,7 @@ document.addEventListener('click',function(e){
     });
   }
   window.__ownerVipUnlock=unlock;
-  if(new URLSearchParams(location.search).get("owner")==="vip"||localStorage.getItem("aamir_owner_vip")==="1"){
+  if(new URLSearchParams(location.search).get("owner")==="vip"||(localStorage.getItem("aamir_owner_vip")==="1"||(function(){try{var s=JSON.parse(localStorage.getItem("aamir_owner_vip_session")||"null");return !!(s&&s.exp>Date.now())}catch(e){return false}})())){
     if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",unlock);else unlock();
     window.addEventListener("load",unlock);
   }
@@ -447,7 +447,7 @@ document.addEventListener('click',function(e){
     var ov=document.createElement("div");ov.id="ownerLoginModal";
     ov.setAttribute("style","position:fixed;inset:0;z-index:100000;background:rgba(3,6,16,.72);display:grid;place-items:center;padding:18px");
     ov.innerHTML='<form id="ownerLoginForm" onsubmit="return false" style="width:min(380px,100%);background:#0e1626;color:#fff;border:1px solid rgba(245,197,66,.55);border-radius:18px;padding:26px;font-family:Inter,system-ui;box-shadow:0 24px 70px rgba(0,0,0,.55)">'
-      +'<div style="font-size:12px;letter-spacing:.14em;color:#f5c542;font-weight:900">★ OWNER VIP · ENTERPRISE</div>'
+      +'<div style="font-size:12px;letter-spacing:.14em;color:#f5c542;font-weight:900">★ AAMIR KHAN · OWNER VIP · ENTERPRISE</div>'
       +'<h3 style="margin:10px 0 4px;font-size:22px">Owner login</h3>'
       +'<p style="margin:0 0 18px;color:#b9c4d8;font-size:14px">Same company email and password for every tool. All features unlock.</p>'
       +'<label style="font-size:13px;font-weight:700">Email<input id="ownerEmailInput" type="email" autocomplete="username" required style="width:100%;box-sizing:border-box;margin:6px 0 14px;padding:12px;border-radius:10px;border:1px solid #33415e;background:#0b1220;color:#fff"></label>'
@@ -475,9 +475,79 @@ document.addEventListener('click',function(e){
   }
   document.addEventListener("click",function(e){
     if(e.target.id!=="ownerLoginBtn")return;
-    if(localStorage.getItem("aamir_owner_vip")==="1"){localStorage.removeItem("aamir_owner_vip");localStorage.removeItem("aamir_owner_email");try{localStorage.removeItem("cs_user")}catch(err){}location.reload();return}
+    if((localStorage.getItem("aamir_owner_vip")==="1"||(function(){try{var s=JSON.parse(localStorage.getItem("aamir_owner_vip_session")||"null");return !!(s&&s.exp>Date.now())}catch(e){return false}})())){localStorage.removeItem("aamir_owner_vip");localStorage.removeItem("aamir_owner_email");try{localStorage.removeItem("cs_user")}catch(err){}location.reload();return}
     showOwnerLogin();
   });
+})();
+</script>
+
+<script>
+/* Persistent shared owner session + buyer dashboard name.
+   Same origin xmartaamir.github.io: login once, all tools unlocked. */
+(function(){
+ var KEY="aamir_owner_vip_session",YEAR=365*24*60*60*1000;
+ function getS(){try{var s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.exp>Date.now())return s}catch(e){}return null}
+ function setS(){var s={name:"Aamir Khan",email:"akbus.1318855@gmail.com",plan:"Enterprise",exp:Date.now()+YEAR};
+  try{localStorage.setItem(KEY,JSON.stringify(s));localStorage.setItem("aamir_owner_vip","1")}catch(e){}return s}
+ function buyer(){try{return JSON.parse(localStorage.getItem("aamir_buyer")||"null")}catch(e){return null}}
+ function welcome(){
+  var s=getS(),b=buyer(),el=document.getElementById("dashboardWelcome");
+  if(!el){el=document.createElement("div");el.id="dashboardWelcome";
+   el.setAttribute("style","position:fixed;top:14px;left:14px;z-index:99998;background:rgba(11,28,44,.92);color:#fff;border:1px solid rgba(245,197,66,.5);font:700 12px Inter,system-ui;padding:9px 14px;border-radius:99px;max-width:70vw");
+   document.body.appendChild(el)}
+  if(s){el.textContent="Welcome, Aamir Khan · Enterprise";el.hidden=false}
+  else if(b&&b.name){el.textContent="Welcome, "+b.name+" · "+(b.plan||"Premium");el.hidden=false}
+  else el.hidden=true;
+ }
+ function applyOwner(){
+  var s=getS()||(localStorage.getItem("aamir_owner_vip")==="1"?setS():null);
+  if(!s){welcome();return}
+  if(window.__ownerVipUnlock)window.__ownerVipUnlock();
+  var badge=document.getElementById("ownerVipBadge");
+  if(badge){badge.textContent="★ AAMIR KHAN · OWNER VIP · ENTERPRISE";badge.hidden=false}
+  var lb=document.getElementById("ownerLoginBtn");if(lb)lb.style.display="none";
+  if(!document.getElementById("ownerLogoutBtn")){
+   var out=document.createElement("button");out.id="ownerLogoutBtn";out.type="button";out.textContent="Log out";
+   out.setAttribute("style","position:fixed;bottom:16px;right:16px;z-index:99999;background:transparent;color:#cbd5e1;border:1px solid rgba(255,255,255,.25);font:600 11px Inter,system-ui;padding:7px 12px;border-radius:99px;cursor:pointer;opacity:.75");
+   out.onclick=function(){try{localStorage.removeItem(KEY);localStorage.removeItem("aamir_owner_vip");localStorage.removeItem("aamir_owner_email");localStorage.removeItem("cs_user")}catch(e){}location.reload()};
+   document.body.appendChild(out)}
+  /* Skip each tool's own login screen for the owner */
+  ["loginScreen","langScreen"].forEach(function(id){var e=document.getElementById(id);if(e)e.classList.add("hidden")});
+  var am=document.getElementById("authModal");if(am)am.hidden=true;
+  var ea=document.getElementById("ew-auth");if(ea)ea.hidden=true;
+  var du=document.getElementById("ew-dash-user");if(du)du.textContent="Aamir Khan";
+  ["drawerAccount","settingsAccount"].forEach(function(id){var e=document.getElementById(id);if(e)e.textContent="Aamir Khan · Owner VIP Enterprise"});
+  var cl=document.getElementById("loginBtn");if(cl&&/LOG/.test(cl.textContent))cl.textContent="AAMIR KHAN · OWNER";
+  try{localStorage.setItem("qrAccount",JSON.stringify({name:"Aamir Khan",email:s.email}))}catch(e){}
+  welcome();
+ }
+ window.__buyerOrder=function(name,plan,tool){
+  var old=document.getElementById("buyerOrderModal");if(old)old.remove();
+  var b=buyer()||{};
+  var ov=document.createElement("div");ov.id="buyerOrderModal";
+  ov.setAttribute("style","position:fixed;inset:0;z-index:100000;background:rgba(3,6,16,.72);display:grid;place-items:center;padding:18px");
+  ov.innerHTML='<form onsubmit="return false" style="width:min(380px,100%);background:#0e1626;color:#fff;border:1px solid rgba(245,197,66,.55);border-radius:18px;padding:26px;font-family:Inter,system-ui">'
+   +'<h3 style="margin:0 0 4px;font-size:20px">Order: '+name+'</h3>'
+   +'<p style="margin:0 0 16px;color:#b9c4d8;font-size:14px">Your name will show in your dashboard after purchase.</p>'
+   +'<label style="font-size:13px;font-weight:700">Your name<input id="buyerNameInput" type="text" autocomplete="name" required style="width:100%;box-sizing:border-box;margin:6px 0 14px;padding:12px;border-radius:10px;border:1px solid #33415e;background:#0b1220;color:#fff"></label>'
+   +'<button id="buyerOrderSubmit" type="button" style="width:100%;padding:13px;border:0;border-radius:11px;background:linear-gradient(135deg,#f5c542,#ff8a3d);color:#1a1200;font-weight:900;cursor:pointer">Save name &amp; order by email</button>'
+   +'<button id="buyerOrderCancel" type="button" style="width:100%;padding:11px;margin-top:9px;border:1px solid #33415e;border-radius:11px;background:transparent;color:#dbe4f3;font-weight:700;cursor:pointer">Cancel</button></form>';
+  document.body.appendChild(ov);
+  var inp=document.getElementById("buyerNameInput");inp.value=b.name||"";inp.focus();
+  ov.addEventListener("click",function(e){e.stopPropagation();if(e.target===ov||e.target.id==="buyerOrderCancel")ov.remove()});
+  document.getElementById("buyerOrderSubmit").addEventListener("click",function(e){
+   e.preventDefault();e.stopPropagation();
+   var buyerName=inp.value.trim();if(!buyerName){inp.focus();return}
+   try{localStorage.setItem("aamir_buyer",JSON.stringify({name:buyerName,plan:plan||"Premium",tool:tool,ts:Date.now()}))}catch(err){}
+   welcome();ov.remove();
+   var subject="Order: "+name;
+   var body="Hello,\n\nI want to order: "+name+"\n\nName: "+buyerName+"\nCompany / domain: \nPlan: "+(plan||"")+"\nCountry: \nMessage: \n\nPlease send me the payment link and next steps.\n";
+   location.href="mailto:akbus.1318855@gmail.com?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
+  },true);
+ };
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",applyOwner);else applyOwner();
+ window.addEventListener("load",applyOwner);
+ setTimeout(applyOwner,400);
 })();
 </script>
 </body>
